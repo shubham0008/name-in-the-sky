@@ -184,7 +184,7 @@ function openStep(step,opts={}){
 }
 function dialog(title){modal.className='';modal.replaceChildren();const h=document.createElement('h2');h.id='dialogTitle';h.textContent=title;modal.append(h);modal.showModal()}
 // ---- Sharing. The personal link goes only to the person. Public posts get the plain site address.
-const SITE='https://shubham0008.github.io/name-in-the-sky/',SITE_NAME='shubham0008.github.io/name-in-the-sky';
+const SITE='https://skynames.in/',SITE_NAME='skynames.in';
 const MAKER={linkedin:'https://www.linkedin.com/in/shubham0008',support:''}; // put a tip link in support to show the second button
 const onPhone=()=>matchMedia('(pointer:coarse)').matches;
 const base64=t=>btoa(Array.from(new TextEncoder().encode(t),x=>String.fromCharCode(x)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
