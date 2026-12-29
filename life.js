@@ -32,7 +32,7 @@ function live(G,gl,step,mine){
  // the name being typed, or a guest name while the box is empty
  const slot=$('skyName');let shown='',spots=[],guest=Math.floor(r()*GUESTS.length),swap=0,typed='',due=0;
  function write(text){
-  shown=text;const was=spots,box=slot.getBoundingClientRect(),base=stage.getBoundingClientRect(),cy=box.top-base.top+box.height*.46;
+  shown=text;const was=spots.length?spots:[],box=slot.getBoundingClientRect(),base=stage.getBoundingClientRect(),cy=box.top-base.top+box.height*.46;
   if(!text||box.height<30){spots=[];word.n=wordHalo.n=0;return}
   const look=theme({...data,to:text}),pal=look.palette.map(rgb),white=rgb('#fff6e2'),old=data.to;
   data.to=text;const n=layoutText({text,w,h:Math.ceil(cy+box.height),r,cy,pr:1.5,start:Math.min(w*.27,box.height*.95),max:170,tall:box.height*1.12,limit:Math.ceil(cy+box.height),step:w<700?2.4:3});data.to=old;
@@ -57,12 +57,12 @@ function live(G,gl,step,mine){
    if(!typed&&t>swap&&slot.offsetHeight&&document.activeElement!==$('to')){swap=t+3.4;write(GUESTS[guest++%GUESTS.length]);const b=slot.getBoundingClientRect(),s=stage.getBoundingClientRect(),pal=theme({...data,to:shown}).palette;shell([pal[0],pal[3]],w/2,b.top-s.top+b.height*.46)}
   }
   if(t>next&&step!=='why'){shell();next=t+(lit?2.6:1.5)+r()*2.2}
-  gl.clear(gl.COLOR_BUFFER_BIT);const q=G.quads;gl.useProgram(q.p);gl.uniform1f(q.u.u_t,t);gl.uniform2f(q.u.u_fade,1e6,2e6);
+  gl.clear(gl.COLOR_BUFFER_BIT);const q=G.quads;gl.useProgram(q.p);gl.uniform1f(q.u.u_t,t);gl.uniform1f(q.u.u_dy,0);gl.uniform2f(q.u.u_fade,1e6,2e6);
   if(wins.n){bind(q,wins.b,Q);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(q.u.u_mode,3);gl.uniform4f(q.u.u_crop,(ground+low-cityH)/h,cityH/h,0,0);gl.bindTexture(gl.TEXTURE_2D,town);gl.drawArrays(gl.TRIANGLES,0,wins.n)}
   gl.blendFunc(gl.ONE,gl.ONE);
   if(glows.n){bind(q,glows.b,Q);gl.uniform1f(q.u.u_mode,0);gl.drawArrays(gl.TRIANGLES,0,glows.n)}
   if(wordHalo.n){bind(q,wordHalo.b,Q);gl.uniform1f(q.u.u_mode,2);gl.bindTexture(gl.TEXTURE_2D,halo);gl.drawArrays(gl.TRIANGLES,0,wordHalo.n)}
-  gl.useProgram(G.points.p);gl.uniform1f(G.points.u.u_t,t);gl.uniform1f(G.points.u.u_px,ratio);gl.uniform1f(G.points.u.u_k,K);
+  gl.useProgram(G.points.p);gl.uniform1f(G.points.u.u_t,t);gl.uniform1f(G.points.u.u_px,ratio);gl.uniform1f(G.points.u.u_k,K);gl.uniform1f(G.points.u.u_pan,0);gl.uniform1f(G.points.u.u_top,0);
   for(const o of [far,word])if(o.n){bind(G.points,o.b,P);gl.drawArrays(gl.POINTS,0,o.n)}
  }
  loop=requestAnimationFrame(draw);

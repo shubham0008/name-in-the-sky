@@ -122,6 +122,30 @@ function unpack(s){
  const [to,from,message]=new TextDecoder().decode(new Uint8Array(text.slice(0,-1))).split('\n');
  return {to,from,message,date:new Date(DAY0+day*864e5).toISOString().slice(0,10),...o}
 }
-return {pack,unpack}
+// Version 3: also carries the language, the group flag, and ready-made lines by number
+const lines=typeof BOOK!=='undefined'?BOOK:require('./words.js').BOOK,TONGUES=['en','hi','bn','mr','te','ta'];
+const close=w=>{let n=1n;for(const b of w.end())n=n*256n+BigInt(b);let s='';while(n){s=ALPHA[Number(n%62n)]+s;n/=62n}return s};
+function pack3(d){
+ const day=Math.round((Date.parse(d.date)-DAY0)/864e5);if(!(day>=0&&day<512))return null;
+ const line=lines.findIndex(x=>x[2]===d.message),text=enc.encode(d.to+'\n'+d.from+(line<0?'\n'+d.message:'')+'\0'),w=writer(),put=(v,n)=>{for(let i=n-1;i>=0;i--)w.bit(v>>i&1)},at=(a,v)=>Math.max(0,a.indexOf(v));
+ const plus=order.more.indexOf(d.pair),pair=plus<0?at(order.pair,d.pair):3,cityNo=at(order.city,d.city),colour=at(order.colour,d.colour),lang=at(TONGUES,d.lang),group=d.group==='1'?1:0,extra=order.extras.reduce((a,x,i)=>a|((d.extras||[]).includes(x)?1<<i:0),0),plain=!(pair||cityNo||colour||lang||group||extra);
+ put(check([...text,line+1]),8);put(day,9);w.bit(plain?1:0,45000);
+ if(!plain){put(cityNo,4);put(pair,2);if(pair===3)put(plus,4);put(colour,3);put(lang,3);put(group,1);w.bit(extra?1:0);if(extra)put(extra,8)}
+ w.bit(line<0?0:1);if(line>=0)put(line,8);
+ const m=primed();for(const b of text)for(let i=7;i>=0;i--){const v=b>>i&1;w.bit(v,m.guess());m.learn(v)}
+ return '3'+close(w)
+}
+function unpack3(s){
+ let n=0n;for(const c of s.slice(1)){const i=ALPHA.indexOf(c);if(i<0)return null;n=n*62n+BigInt(i)}
+ const bytes=[];while(n>1n){bytes.unshift(Number(n%256n));n/=256n}if(n!==1n)return null;
+ const r=reader(bytes),get=k=>{let v=0;while(k--)v=v*2+r.bit();return v},sum=get(8),day=get(9),o={extras:[]};
+ if(!r.bit(45000)){o.city=order.city[get(4)];const p=get(2);o.pair=p===3?order.more[get(4)]:order.pair[p];o.colour=order.colour[get(3)];o.lang=TONGUES[get(3)];o.group=String(get(1));if(r.bit()){const x=get(8);o.extras=order.extras.filter((_,i)=>x>>i&1)}}
+ const line=r.bit()?get(8):-1;if(line>=lines.length)return null;
+ const m=primed(),text=[];for(;;){let b=0;for(let i=0;i<8;i++){const v=r.bit(m.guess());m.learn(v);b=b*2+v}text.push(b);if(!b)break;if(text.length>4000||r.over())return null}
+ if(check([...text,line+1])!==sum)return null;
+ const [to,from,message]=new TextDecoder().decode(new Uint8Array(text.slice(0,-1))).split('\n');
+ return {to,from,message:line<0?message:lines[line][2],date:new Date(DAY0+day*864e5).toISOString().slice(0,10),...o}
+}
+return {pack:pack3,unpack:s=>s[0]==='3'?unpack3(s):unpack(s),pack2:pack}
 })();
 if(typeof module!=='undefined')module.exports=TINY;

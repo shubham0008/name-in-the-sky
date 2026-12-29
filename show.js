@@ -1,11 +1,18 @@
 // The firework show. Every spark's path is worked out on the graphics chip from the time alone,
 // so the page does almost no work per frame. Without WebGL, motion.js draws a simpler version.
-const SHOW={burst:1.25,fall:5.2,settle:6.8,end:8.1};
+const SHOW={burst:1.45,fall:5.7,settle:7.55,end:9};
+// The camera follows the rocket up until only sky is left, then comes back down with the falling sparks
+const glide=x=>x<=0?0:x>=1?1:x*x*x*(x*(6*x-15)+10);
+const lookUp=t=>glide((t-.1)/1.5)-glide((t-SHOW.fall-.1)/1.75);
+function tilt(px){
+ for(const [id,k] of [['city',1],['props',1],['wall',1],['sky',1],['cinders',1],['clouds',.8],['stars',.42],['twinkle',.42],['shooting',.42],['moon',.3]])$(id).style.transform=px?'translate3d(0,'+(px*k).toFixed(1)+'px,0)':''
+}
+const steady=()=>tilt(0);
 const SPOTS=[[.17,.30,.62],[.85,.24,1.05],[.10,.62,1.6],[.91,.60,2.0],[.27,.13,2.45],[.75,.14,2.75]];
 const EVENTS=[{kind:'rocket',t:.05,len:SHOW.burst-.05,x:-.1},{kind:'shell',t:SHOW.burst},{kind:'string',t:SHOW.burst+.75,len:3.1,k:.8,x:-.35},
  ...SPOTS.flatMap(([x,,q])=>[{kind:'rocket',t:SHOW.burst+q-.62,len:.62,k:.4,x:x*2-1},{kind:'shell',t:SHOW.burst+q,k:.5,x:x*2-1}]),{kind:'sizzle',t:SHOW.fall+.1,len:1.7,k:.8}];
 const VERT=`precision highp float;
-uniform vec2 u_size;uniform float u_t,u_px,u_k;
+uniform vec2 u_size;uniform float u_t,u_px,u_k,u_pan,u_top;
 attribute vec4 a_a;attribute vec4 a_b;attribute vec4 a_c;attribute vec4 a_d;attribute vec3 a_col;
 varying vec3 v_col;varying float v_a,v_hot;
 float rnd(float n){return fract(sin(n*91.7)*43758.5);}
@@ -22,6 +29,7 @@ void main(){
    alpha*=mix(1.,g,a_c.y*smoothstep(.4,.75,n));
    float fl=a_c.z-78.*u_k*(1.-smoothstep(62.,96.,abs(p.x-u_size.x*.5)/u_k));alpha*=1.-smoothstep(fl-80.,fl,p.y);
    hot=(1.-smoothstep(.0,.35,n))*a_c.x;
+   p.y+=u_pan-u_top;
   }
  }else{
   // A spark of the name: a_a from+to, a_b landing x,y,curve,lag, a_c fall start,fall time,has a window,trail fade
@@ -31,6 +39,7 @@ void main(){
    float k=1.-exp(-(3.6+r*2.4)*T),out1=k*(1.-k)*4.;
    float an=seed*6.283;
    p=mix(a_a.xy,a_a.zw,k)+vec2(cos(an),sin(an))*out1*(26.+r*64.);
+   p.y+=u_pan-u_top;
    float tw=.8+.2*sin(u_t*3.1+seed*40.);
    float shine=exp(-pow((a_a.z/u_size.x-(-.15+(T-1.3)*.62))*9.,2.));
    alpha=min(1.,T*5.)*tw*.9;hot=max(1.-smoothstep(.3,1.5,T),shine);
@@ -38,7 +47,7 @@ void main(){
    float f=(u_t-lag-a_c.x)/a_c.y;
    if(f>0.){
     float g=min(f,1.),s=g*g*(3.-2.*g);
-    p=vec2(mix(a_a.z,a_b.x,s)+sin(g*3.1416)*a_b.z,mix(a_a.w,a_b.y,g*g));
+    p=vec2(mix(a_a.z,a_b.x,s)+sin(g*3.1416)*a_b.z,mix(a_a.w-u_top,a_b.y,g*g)+u_pan);
     hot=.5*(1.-g);
     if(a_c.z>.5){alpha=mix(.9,1.,g);size*=1.75;if(f>1.)alpha*=max(0.,1.-(f-1.)*5.);}
     else{alpha=pow(max(0.,1.-f),.9);size*=1.3;}
@@ -56,8 +65,8 @@ void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
  vec3 c=(mix(v_col,vec3(1.,.97,.9),core*(.1+.8*v_hot))*core+v_col*glow*1.25)*v_a;
  gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}`;
 // Soft round lights in the sky, and pieces of the lit town
-const QV=`precision highp float;uniform vec2 u_size;attribute vec4 a_q;attribute vec4 a_i;varying vec2 v_uv,v_t;varying vec4 v_i;
-void main(){v_uv=a_q.zw;v_i=a_i;v_t=a_q.xy/u_size;gl_Position=vec4(a_q.x/u_size.x*2.-1.,1.-a_q.y/u_size.y*2.,0.,1.);}`;
+const QV=`precision highp float;uniform vec2 u_size;uniform float u_dy;attribute vec4 a_q;attribute vec4 a_i;varying vec2 v_uv,v_t;varying vec4 v_i;
+void main(){v_uv=a_q.zw;v_i=a_i;v_t=a_q.xy/u_size;gl_Position=vec4(a_q.x/u_size.x*2.-1.,1.-(a_q.y+u_dy)/u_size.y*2.,0.,1.);}`;
 const QF=`precision highp float;uniform float u_t,u_mode;uniform vec4 u_crop;uniform sampler2D u_tex;uniform vec2 u_fade;varying vec2 v_uv,v_t;varying vec4 v_i;
 void main(){float d=length(v_uv);
  if(u_mode<.5){float T=u_t-v_i.w;if(T<0.||d>1.)discard;float a=min(1.,T*9.)*exp(-T*2.3)*pow(1.-d,2.2);vec3 c=v_i.rgb*a;gl_FragColor=vec4(c,.4*max(c.r,max(c.g,c.b)));}
@@ -83,16 +92,16 @@ const mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function runShow(token){
  const G=glStart();if(!G)return false;
- const gl=G.gl,w=stage.clientWidth,h=stage.clientHeight,sky=h-250*K,r=rng(data.to),B=SHOW.burst;
- const name=layoutName(w,h,r),greet=layoutWish(w,h,r,name),cx=w/2,cy=name.cy,pal=theme(data).palette.map(rgb),gold=rgb('#ffce60'),white=rgb('#fff6e2');
+ const gl=G.gl,w=stage.clientWidth,h=stage.clientHeight,TOP=Math.round(332*K),sky=h*.94,r=rng(data.to),B=SHOW.burst;
+ const name=layoutName(w,h,r,undefined,undefined,true),greet=layoutWish(w,h,r,name,undefined,true),cx=w/2,cy=name.cy,pal=theme(data).palette.map(rgb),gold=rgb('#ffce60'),white=rgb('#fff6e2');
  const small=w<700,R=Math.max(230,Math.min(760,Math.hypot(w,sky)*.47)),pts=[],glows=[];
  const all=[...pal,...(theme(data).colour==='auto'?colorSet.map(rgb):[])];
- const star=(x,y,dx,dy,birth,lag,life,grav,fade,glit,size,col,floor=h-150*K)=>pts.push(x,y,dx,dy,birth,lag,life,grav,fade,glit,floor,0,size,r()*50,0,0,...col);
+ const star=(x,y,dx,dy,birth,lag,life,grav,fade,glit,size,col,floor=h+TOP+400)=>pts.push(x,y,dx,dy,birth,lag,life,grav,fade,glit,floor,0,size,r()*50,0,0,...col);
  // A rising shell, seen as the embers it leaves behind
- function rocket(x0,x1,y1,start,dur,size,col){
-  const y0=h-190*K,n=small?120:190;
+ function rocket(x0,x1,y1,start,dur,size,col,y0=h+30){
+  const n=small?120:190;
   for(let i=0;i<n;i++){const s=i/n,e=1-Math.pow(1-s,1.9),x=x0+(x1-x0)*e+Math.sin(s*19)*1.6,y=y0+(y1-y0)*e;
-   star(x,y,(r()-.5)*16,8+r()*22,start+s*dur,0,.28+r()*.5,34,.95,.3,size*(.6+r()*.55),i%3?col:white,h-90*K)}
+   star(x,y,(r()-.5)*16,8+r()*22,start+s*dur,0,.28+r()*.5,34,.95,.3,size*(.6+r()*.55),i%3?col:white)}
  }
  // A round shell: stars on a sphere, each with a tail
  function shell(x,y,rad,birth,count,tails,span,life,grav,cols,size,glit){
@@ -103,7 +112,7 @@ function runShow(token){
  }
  const light=(x,y,rad,col,t,k)=>glows.push([x,y,rad,col.map(c=>c*k),t]);
  // 1. One bright shell climbs from behind the roofs
- rocket(cx-Math.min(70,w*.12),cx,cy,.05,B-.05,small?15:19,gold);
+ rocket(cx-Math.min(120,w*.3),cx,cy,.05,B-.05,small?15:19,gold,h-200*K+TOP);
  // 2. It opens across the whole sky: a golden willow, a coloured heart, then a crackle
  shell(cx,cy,R,B,small?170:260,small?34:44,.62,3.7,52,[gold,gold,pal[1],gold],small?13:16,1);
  shell(cx,cy,R*.6,B+.04,small?90:140,18,.3,2.1,34,[pal[0],pal[3],pal[1]],small?13:16,0);
@@ -144,12 +153,12 @@ function runShow(token){
  gl.enable(gl.BLEND);gl.clearColor(0,0,0,0);
  function paint(t){
   gl.clear(gl.COLOR_BUFFER_BIT);
-  const q=G.quads;bind(q,qb,[['a_q',4],['a_i',4]]);gl.uniform1f(q.u.u_t,t);gl.uniform2f(q.u.u_fade,SHOW.fall-.1,SHOW.fall+.7);
+  const pan=TOP*lookUp(t),q=G.quads;bind(q,qb,[['a_q',4],['a_i',4]]);gl.uniform1f(q.u.u_dy,pan);gl.uniform1f(q.u.u_t,t);gl.uniform2f(q.u.u_fade,SHOW.fall-.1,SHOW.fall+.7);
   if(t>SHOW.fall){gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(q.u.u_mode,1);gl.uniform4f(q.u.u_crop,(h-cityH)/h,cityH/h,0,0);gl.bindTexture(gl.TEXTURE_2D,town);gl.drawArrays(gl.TRIANGLES,nGlow,nLamp)}
-  gl.blendFunc(gl.ONE,gl.ONE);gl.uniform1f(q.u.u_mode,0);gl.drawArrays(gl.TRIANGLES,0,nGlow);
+  gl.uniform1f(q.u.u_dy,pan-TOP);gl.blendFunc(gl.ONE,gl.ONE);gl.uniform1f(q.u.u_mode,0);gl.drawArrays(gl.TRIANGLES,0,nGlow);
   // the soft light behind the letters: uv runs 0 to 1 here
   gl.uniform1f(q.u.u_mode,2);gl.bindTexture(gl.TEXTURE_2D,halo);gl.drawArrays(gl.TRIANGLES,nGlow+nLamp,6);gl.bindTexture(gl.TEXTURE_2D,halo2);gl.drawArrays(gl.TRIANGLES,nGlow+nLamp+6,6);
-  bind(G.points,pb,[['a_a',4],['a_b',4],['a_c',4],['a_d',4],['a_col',3]]);gl.uniform1f(G.points.u.u_t,t);gl.uniform1f(G.points.u.u_px,ratio);gl.uniform1f(G.points.u.u_k,K);gl.drawArrays(gl.POINTS,0,nPts)
+  bind(G.points,pb,[['a_a',4],['a_b',4],['a_c',4],['a_d',4],['a_col',3]]);gl.uniform1f(G.points.u.u_t,t);gl.uniform1f(G.points.u.u_px,ratio);gl.uniform1f(G.points.u.u_k,K);gl.uniform1f(G.points.u.u_pan,pan);gl.uniform1f(G.points.u.u_top,TOP);gl.drawArrays(gl.POINTS,0,nPts)
  }
  // halo corners use texture coordinates
  {const at=(nGlow+nLamp)*8,view=new Float32Array(quads.slice(at));for(let i=0;i<12;i++){view[i*8+2]=(view[i*8+2]+1)/2;view[i*8+3]=(view[i*8+3]+1)/2}gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferSubData(gl.ARRAY_BUFFER,at*4,view)}
@@ -163,8 +172,8 @@ function runShow(token){
   const t=(now-zero)/1000,gap=now-prev;prev=now;
   if(gap>40&&t>.2&&++slow===12&&ratio>1){ratio=Math.max(1,ratio*.7);resize();slow=0} // below 25 frames a second: a slow phone gets a slightly softer picture instead of a jerky one
   if(!lit&&t>SHOW.settle){lit=true;city.className='lit ready'}
-  if(t>SHOW.end){done();openStep('words');return}
-  paint(t);frame=requestAnimationFrame(draw)
+  if(t>SHOW.end){steady();done();openStep('words');return}
+  tilt(TOP*lookUp(t));paint(t);frame=requestAnimationFrame(draw)
  }
  frame=requestAnimationFrame(draw);return true
 }

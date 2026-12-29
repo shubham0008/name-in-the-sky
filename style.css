@@ -526,3 +526,28 @@ h1 em,.salute,.wish,#miniName{font-style:normal}
 .editor .pairOptions>div{overflow-x:auto;scrollbar-width:none;grid-auto-columns:104px;margin-inline:-18px;padding:2px 18px 3px;overscroll-behavior-x:contain}
 .pairOptions>div::-webkit-scrollbar{display:none}
 .pairThumb{min-height:56px}.pairThumb img{height:50px;max-width:100%}
+
+/* Sky above the sky, seen only while the camera looks up */
+#stars:before{content:'';position:absolute;left:0;right:0;bottom:100%;height:100%;background:inherit;background-size:inherit}
+#show :is(#city,#props,#wall,#sky,#cinders,#clouds,#stars,#twinkle){will-change:transform}
+/* Language menu and one-or-many switch */
+.langs{position:relative;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 10px;border-radius:22px;border:1px solid #60758e;background:#0a1d36cc;color:var(--paper)}
+.langs svg{width:19px;height:19px;flex:none}
+.langs select{appearance:none;border:0;background:transparent;color:inherit;font:550 15px var(--body);min-height:44px;padding:0 10px 0 2px;cursor:pointer}
+.langs select option{color:#14202e;background:#fff}
+.langs:focus-within{outline:var(--ring) solid var(--focus);outline-offset:2px}.langs select:focus{outline:none}
+.hush{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.forwho{display:flex;gap:5px;margin-bottom:8px}
+.forwho button{min-height:40px;padding:0 14px;border-radius:20px;font-size:15px;font-weight:550;color:var(--quiet)}
+.forwho button[aria-pressed=true]{color:var(--name);background:#1d3041;box-shadow:inset 0 0 0 1px #ffc14d66}
+/* Indian scripts need taller lines */
+:is(:lang(hi),:lang(mr),:lang(bn),:lang(te),:lang(ta)) :is(h1,.wish,.salute,.editTitle h2),:is(.wish,.salute,.message):is(:lang(hi),:lang(mr),:lang(bn),:lang(te),:lang(ta)){letter-spacing:0;line-height:1.42}
+:is(:lang(hi),:lang(mr),:lang(bn),:lang(te),:lang(ta)) #who h1{font-size:clamp(25px,7vw,40px)}
+#who:is(body) h1{letter-spacing:-.02em}
+:is(:lang(hi),:lang(mr),:lang(bn),:lang(te),:lang(ta)) #actions .primary{font-size:17px;line-height:1.3}
+/* The credit: tiny, and clearly a link */
+#actions .madeby,#end #actions .madeby{font-size:10.5px;min-height:26px;padding:4px 10px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:#b4bfcc99}
+.madeby span{display:inline-block;text-decoration:none}
+#actions .madeby{font-size:10.5px!important;line-height:1.2!important}
+@media(max-height:610px){#who p.hint{display:none}#who #copy{padding-top:52px}}
+#opening h1 em,#why h1 em{display:inline-block;max-width:100%}

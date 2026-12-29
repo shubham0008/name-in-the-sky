@@ -1,12 +1,17 @@
 const $=id=>document.getElementById(id), stage=$('stage'),copy=$('copy'),actions=$('actions'),city=$('city'),modal=$('modal'),body=document.body;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let canvas=$('sparks');
-let data={to:'',message:'',from:''},role='maker',sound=true,frame,episode=0,ac,delayId,timer,pinned=false;
+function startLang(){try{const s=localStorage.getItem('lang');if(LANGS.some(x=>x[0]===s))return s}catch{}const n=(navigator.language||'').slice(0,2);return LANGS.some(x=>x[0]===n)?n:'en'}
+let data={to:'',message:'',from:'',lang:startLang(),group:'0'},role='maker',sound=true,frame,episode=0,ac,delayId,timer,pinned=false;
 const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}),letters=t=>Array.from(segments.segment(t),x=>x.segment),len=t=>letters(t).length;
 // Drops control and direction-override characters. Keeps the joiners Indian scripts need.
 const tidy=t=>t.replace(/[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const wish=d=>/[\u0900-\u097F]/.test(d.to+d.message)?'नया साल मुबारक हो':'Happy New Year';
+const langIndex=d=>Math.max(0,LANGS.findIndex(x=>x[0]===d.lang));
+const langOf=d=>langIndex(d)||(/[\u0900-\u097F]/.test(d.to+d.message)?1:0); // older Hindi notes carry no language
+const fillIn=(t,v)=>t.replace(/\{(\w)\}/g,(_,x)=>v[x]??'');
+const tr=(key,v={})=>fillIn(WORDS[key][langIndex(data)],v);
+const wish=d=>WORDS.wish[langOf(d)],many=()=>data.group==='1';
 const colorSet=['#ff5c48','#ff9b46','#ffce60','#7ee28c','#62b0ff','#fff6e2'];
 const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s).replaceAll("'","%27");
 $('stars').style.backgroundImage='url("'+uri(ART.stars)+'")';
@@ -14,9 +19,9 @@ $('cinders').style.backgroundImage='url("'+uri(ART.embers)+'")';
 function dateStamp(){let d=new Date(Date.now()+19800000);return d.toISOString().slice(0,10)}
 function countdown(){
  const s=Math.ceil((new Date(2027,0,1)-Date.now())/1000);
- if(s<1)return 'Happy New Year 2027';
+ if(s<1)return wish(data)+' 2027';
  const d=Math.floor(s/86400),two=v=>String(Math.floor(v)).padStart(2,'0');
- return (d?d+(d===1?' day ':' days '):'')+two(s%86400/3600)+':'+two(s%3600/60)+':'+two(s%60)+' left in 2026'
+ return tr('left',{t:(d?d+' '+tr(d===1?'day':'days')+' ':'')+two(s%86400/3600)+':'+two(s%3600/60)+':'+two(s%60)})
 }
 // The town is drawn once into two pictures, dark and lit. Live shapes were too slow to redraw.
 let cityKey='',cityLamps=[],cityReady=Promise.resolve();
@@ -51,13 +56,34 @@ function tile(){
  })().catch(()=>{cityKey=''});
  return cityReady
 }
+// Language menu, on the first page and when a link is opened
+function langPicker(){
+ const box=document.createElement('label');box.className='langs';
+ box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg><select aria-label="Language">'+LANGS.map(([v,n])=>'<option value="'+v+'" lang="'+v+'"'+(v===data.lang?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+ box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('language-'+data.lang);openStep(body.id)};
+ $('top').firstChild.replaceWith(box)
+}
+// One person, or a whole group
+function forWho(){
+ const input=$('to'),label=copy.querySelector('label[for=to]'),row=document.createElement('div');row.className='forwho';row.setAttribute('role','group');label.className='hush';label.after(row);
+ const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',b.value===data.group);label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'groupHint':'typeName')};
+ for(const [v,key] of [['0','one'],['1','many']]){const b=document.createElement('button');b.type='button';b.value=v;b.textContent=tr(key);b.onclick=()=>{data.group=v;show()};row.append(b)}
+ show()
+}
+// Counts visits and taps, never names or words. Cookie-free. Off until COUNTER holds a GoatCounter code.
+const COUNTER='';
+function count(name,visit){
+ if(!COUNTER||location.hostname!=='skynames.in')return;
+ const q=new URLSearchParams({p:visit?name:'tap-'+name,s:[screen.width,screen.height,devicePixelRatio||1].join(),rnd:Math.random().toString(36).slice(2)});if(visit)q.set('r',document.referrer);else q.set('e','true');
+ new Image().src='https://'+COUNTER+'.goatcounter.com/count?'+q
+}
 function toast(t){clearTimeout(timer);$('status').textContent=t;timer=setTimeout(()=>$('status').textContent='',3600)}
 function btn(parent,label,fn,style='primary'){
  const b=document.createElement('button');b.className='btn '+style;b.textContent=label;b.onclick=fn;parent.append(b);return b
 }
 function audioButton(label){
  const el=btn($('top'),'',()=>{sound=!sound;update();if(sound){if(!wake()){sound=false;update();toast('Sound is unavailable on this device.');return}if(body.id==='show')playShow((performance.now()-showBegan)/1000);else sample()}else hush()},'icon'+(label?' pill':''));
- function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+(sound?'Sound on':'Sound off')+'</span>':'');el.setAttribute('aria-label','Sound');el.setAttribute('aria-pressed',sound);el.title=sound?'Turn sound off':'Turn sound on'}
+ function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+tr(sound?'soundOn':'soundOff')+'</span>':'');el.setAttribute('aria-label','Sound');el.setAttribute('aria-pressed',sound);el.title=sound?'Turn sound off':'Turn sound on'}
  update()
 }
 let showBegan=0,playing=null;const tracks={};
@@ -111,25 +137,26 @@ new ResizeObserver(fitShelf).observe(actions);
 function openStep(step,opts={}){
  const settle=body.id==='words'&&step==='end'&&!opts.still&&!reduce.matches;
  const previous=settle?[copy,city].map(el=>el.getBoundingClientRect().top):[];
- const current=++episode;
+ const current=++episode;document.documentElement.lang=data.lang||'en';steady();
  clearTimeout(delayId);cancelAnimationFrame(frame);if(!['words','end'].includes(step))hush();pinned=!!opts.still;
  body.id=step;stage.className='';stage.style.removeProperty('--extra');copy.className='';copy.innerHTML='';copy.removeAttribute('lang');actions.replaceChildren();$('top').innerHTML='<span></span>';
  city.className=(['words','end'].includes(step)?'lit':step==='show'?'':'dark')+(city.classList.contains('ready')?' ready':'');
  LIFE.stop();if(step!=='show')canvas.hidden=true;
  applyTheme();tile();const to=escapeText(data.to.trim()),from=escapeText(data.from.trim());
  if(step==='who'){
-  copy.innerHTML='<div id="skyName" aria-hidden="true"></div><h1>Who made your year better?</h1><p class="hint">Put their name in the sky and tell them why.</p>'+'<p class="count" id="count">'+(opts.count||countdown())+'</p>'+field('to','Their name','Type a name and look up');
-  btn(actions,'Next',()=>{sync();if(valid('to','Please enter their name.'))openStep('why')});
+  copy.innerHTML='<div id="skyName" aria-hidden="true"></div><h1>'+tr('title')+'</h1><p class="hint">'+tr('hint')+'</p><p class="count" id="count">'+(opts.count||countdown())+'</p>'+field('to',tr('theirName'),tr('typeName'));
+  langPicker();forWho();
+  btn(actions,tr('next'),()=>{sync();if(valid('to',tr('needName')))openStep('why')});
   madeBy()
  }else if(step==='why'){
-  $('top').innerHTML='';const back=btn($('top'),'Back',()=>{sync();openStep('who')},'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');
-  copy.innerHTML='<h1>What did <em dir="auto">'+to+'</em> do?</h1>'+field('message','Your message','One small thing you remember')+field('from','Your name','Enter your name')+'<p class="note">Your words stay inside the link. Anyone with the link can read them.</p>';
+  $('top').innerHTML='';const back=btn($('top'),tr('back'),()=>{sync();openStep('who')},'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');
+  copy.innerHTML='<h1>'+tr(many()?'didMany':'did',{n:'<em dir="auto">'+to+'</em>'})+'</h1>'+field('message',tr('message'),tr('messageHint'))+field('from',tr('yourName'),tr('yourNameHint'))+'<p class="note">'+tr('note')+'</p>';
   personaliseButton();audioButton(true);ideas();mixAhead();
-  btn(actions,'Put it in the sky',()=>{sync();if(!valid('message','Write a few words for them.')||!valid('from','Please enter your name.'))return;
-   for(let i of ['to','from','message'])data[i]=tidy(data[i]);data.date=dateStamp();role='maker';openStep('show')})
+  btn(actions,tr('put'),()=>{sync();if(!valid('message',tr('needWords'))||!valid('from',tr('needName')))return;
+   for(let i of ['to','from','message'])data[i]=tidy(data[i]);data.date=dateStamp();role='maker';count('made'+(many()?'-group':''));openStep('show')})
  }else if(step==='opening'){
-  fontsReady();audioButton(true);mixAhead();copy.innerHTML='<h1><em dir="auto">'+to+',</em> look&nbsp;up</h1><p class="hint"><bdi>'+from+'</bdi> has something to tell you.</p>';
-  btn(actions,'Look up',()=>openStep('show'))
+  fontsReady();audioButton(true);mixAhead();langPicker();copy.innerHTML='<h1>'+tr('look',{n:'<em dir="auto">'+to+',</em>'})+'</h1><p class="hint">'+tr(many()?'tellMany':'tell',{f:'<bdi>'+from+'</bdi>'})+'</p>';
+  btn(actions,tr('lookButton'),()=>{count('looked-up');openStep('show')})
  }else if(step==='show'){
   if(sound)wake();
   audioButton();copy.setAttribute('aria-label',data.to);
@@ -145,8 +172,7 @@ function openStep(step,opts={}){
  }else{
   audioButton();stage.classList.add('after');
   if(len(data.message)>90||len(data.to)>14||len(data.from)>14||data.message.split('\n').length>3)stage.classList.add('big');
-  const hindi=/[\u0900-\u097F]/.test(data.message);
-  if(hindi)copy.lang='hi';
+  if(langOf(data))copy.lang=LANGS[langOf(data)][0];
   copy.innerHTML='<p class="wish">'+wish(data)+',</p><h1 class="salute" dir="auto">'+to+'</h1><p class="message" dir="auto"></p><p class="signature">—&nbsp;<bdi>'+from+'</bdi></p>';
   const p=copy.querySelector('.message');p.textContent=data.message;
   if(step==='end'){
@@ -206,18 +232,18 @@ function encoded(d){
  return '1'+base64([d.to,d.from,d.message,d.date,opts.join('&')].join('\n'))+'0'
 }
 function decoded(f){
- if(f[0]==='2')return tiny&&tiny.unpack(f);
+ if(f[0]==='2'||f[0]==='3')return tiny&&tiny.unpack(f);
  if(f.startsWith('eyJ'))return JSON.parse(unbase64(f));
  if(!/^1.+0$/.test(f))return null;
  const [to,from,message,date,opts='']=unbase64(f.slice(1,-1)).split('\n'),o=Object.fromEntries(opts.split('&').map(x=>x.split('=')));
  return {to,from,message,date,...o,extras:(o.extras||'').split('.')}
 }
 const personLink=()=>SITE+'#'+encoded(data);
-const hindi=d=>/[\u0900-\u097F]/.test(d.to+d.message);
-const personText=()=>hindi(data)?wish(data)+', '+data.to+'! मैंने आपका नाम आसमान में लिखा है। ऊपर देखिए:':wish(data)+', '+data.to+'! I put your name in the sky. Look up:';
+const personText=()=>wish(data)+', '+data.to+'! '+WORDS[many()?'inviteMany':'invite'][langOf(data)];
 const publicText=()=>role==='recipient'?'Someone put my name in the sky this New Year. Whose name would you put up?':'I put a name in the sky for someone who made my year better. Whose name would you put up?';
 function openTab(url){window.open(url,'_blank','noopener')}
 function whatsapp(text){
+ count('share-whatsapp');
  const t=encodeURIComponent(text);
  if(!onPhone()){openTab('https://web.whatsapp.com/send?text='+t);return}
  // Straight into the app. If it is not installed, WhatsApp's own page explains what to do.
@@ -233,12 +259,13 @@ const asFile=(h,style)=>picture(h,style).then(c=>new Promise((yes,no)=>c.toBlob(
 async function asPng(file){const im=await createImageBitmap(file),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(),'image/png'))}
 async function copyPicture(png){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);return true}catch{return false}}
 const pasteKeys=/Mac/.test(navigator.platform)?'⌘V':'Ctrl+V';
-const linkText=()=>role==='recipient'?publicText()+' '+SITE:personText()+' '+personLink();
+const linkText=()=>role==='recipient'&&!many()?publicText()+' '+SITE:personText()+' '+personLink();
 function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let storyFile=null,storyPng=null; // made while the end screen settles, so Instagram can open at the first tap
 const isApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 function prepareStory(){storyFile=storyFile||asFile(onPhone()?1920:1350,'sky').then(f=>{asPng(f).then(b=>storyPng=b).catch(()=>{});return f});storyFile.catch(()=>storyFile=null);return storyFile}
 async function instagram(file){
+ count('share-instagram');
  if(!onPhone()){openTab('https://www.instagram.com/');file=await(file||prepareStory());const ok=storyPng&&await copyPicture(storyPng);if(!ok)saveFile(file);toast(ok?'Picture copied. Paste it into a new Instagram post with '+pasteKeys+'.':'Picture saved. Add it to your Instagram post.');return}
  // Phones: put the picture where Instagram can find it, then open the Story camera itself
  file=await(file||prepareStory());
@@ -252,8 +279,9 @@ async function instagram(file){
  }
 }
 function leaveTo(app){const t=setTimeout(()=>{if(!document.hidden)location.href='https://www.instagram.com/'},2200);document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});location.href=app}
-const facebook=()=>openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE));
-const postX=()=>openTab('https://x.com/intent/post?text='+encodeURIComponent(publicText())+'&url='+encodeURIComponent(SITE));
+const facebook=()=>{count('share-facebook');openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE))};
+// A note for a whole group is meant to be passed around, so its own link goes into the post
+const postX=()=>{count('share-x');openTab('https://x.com/intent/post?text='+encodeURIComponent(many()?personText():publicText())+'&url='+encodeURIComponent(many()?personLink():SITE))};
 const ICON={
  Instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".7"/>',
  WhatsApp:'<path d="M4 20l1.3-4A8 8 0 1 1 8.3 19z"/><path d="M9 8.6c0 3.4 3 6.4 6.4 6.4l1-1.7-2.1-1.1-1 .9c-1-.4-1.9-1.3-2.3-2.3l.9-1L10.8 7.7z"/>',
@@ -268,21 +296,21 @@ const ICON={
 const svgIcon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[name]+'</svg>';
 function quickRow(items){
  const row=document.createElement('div');row.className='quick';
- for(const [name,fn] of items){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+name+'</span>';b.onclick=fn;row.append(b)}
+ for(const [name,fn] of items){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+(WORDS[name]?tr(name):name)+'</span>';b.dataset.app=name;b.onclick=fn;row.append(b)}
  actions.append(row)
 }
 function endActions(){
  storyFile=storyPng=null;const mine=episode;setTimeout(()=>{if(episode===mine)prepareStory()},1500);
  const social=[['Instagram',()=>instagram()],['Facebook',facebook],['X',postX]];
  if(role==='recipient'){
-  btn(actions,'Send one back to '+data.from,()=>{data={to:data.from,from:data.to,message:'',...choices(data)};role='maker';openStep('why')});
-  quickRow([['WhatsApp',()=>whatsapp(publicText()+' '+SITE)],...social,['Picture',keep],['New',()=>{data={to:'',message:'',from:data.to};role='maker';openStep('who')}]])
+  btn(actions,tr('sendBack',{n:data.from}),()=>{count('reply');data={to:data.from,from:many()?'':data.to,message:'',...choices(data),group:'0'};role='maker';openStep('why')});
+  quickRow([['WhatsApp',()=>whatsapp(many()?personText()+' '+personLink():publicText()+' '+SITE)],...social,['Picture',keep],['New',()=>{data={to:'',message:'',from:many()?'':data.to,lang:data.lang,group:'0'};role='maker';openStep('who')}]])
  }else{
-  const b=btn(actions,'Send to '+data.to+' on WhatsApp',()=>whatsapp(personText()+' '+personLink()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
-  quickRow([['Copy link',()=>copyText(personText()+' '+personLink(),'Link copied. Paste it to '+data.to+'.')],...social,['Picture',keep],['Change',()=>openStep('why')]])
+  const b=btn(actions,many()?tr('sendMany'):tr('send',{n:data.to}),()=>whatsapp(personText()+' '+personLink()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
+  quickRow([['Copy link',()=>{count('share-copy');copyText(personText()+' '+personLink(),tr('copied'))}],...social,['Picture',keep],['Change',()=>openStep('why')]])
  }
  madeBy();
- if(!tapHint&&!reduce.matches)setTimeout(()=>{if(episode===mine&&!tapHint&&!modal.open){tapHint=true;toast('Tap the sky for more fireworks.')}},2600)
+ if(!tapHint&&!reduce.matches)setTimeout(()=>{if(episode===mine&&!tapHint&&!modal.open){tapHint=true;toast(tr('tapSky'))}},2600)
 }
 function madeBy(){
  const b=btn(actions,'Made by Shubham',()=>{
@@ -304,7 +332,7 @@ function rng(s){let n=11;for(let c of s.normalize('NFC'))n=(Math.imul(n,31)+c.co
 const clamp=t=>Math.max(0,Math.min(1,t)),mix=(x,y,k)=>x+(y-x)*k;
 const fonts=key=>getComputedStyle(document.documentElement).getPropertyValue('--'+key).trim();
 async function fontsReady(){
- const sample=data.to+data.message+data.from;
+ const sample=data.to+data.message+data.from+wish(data)+tr('title');
  const load=Promise.all(['500 32px '+fonts('display'),'700 100px '+fonts('display'),'400 25px '+fonts('body'),'500 20px '+fonts('body')].map(spec=>document.fonts.load(spec,sample))).catch(()=>{});
  // A slow or failed font must never leave the sky empty
  await Promise.race([load,new Promise(done=>setTimeout(done,3000))])
@@ -346,8 +374,8 @@ function layoutText({text,w,h,r,cy,pr,start,max,tall:most,limit,step}){
  const g=halo.getContext('2d');g.scale(pr,pr);g.translate(-left,-top);g.font=f.font;g.textAlign='center';g.textBaseline='middle';g.fillStyle=g.shadowColor=theme(data).palette[0];g.shadowBlur=20*pr;positions.forEach(pt=>g.fillText(...pt));
  return {positions,font:f.font,nodes,halo,left,top,wide,tall,cy,size:sz}
 }
-function layoutName(w,h,r,cy,pr=Math.min(2,devicePixelRatio||1)){const room=h-310*K;return layoutText({text:data.to,w,h,r,cy:cy??room*.47,pr,start:w*.31,max:270,tall:Math.min(380,room*.6),limit:h-302*K})}
-function layoutWish(w,h,r,name,pr=Math.min(2,devicePixelRatio||1)){const start=Math.min(w*.105,name.size*.62,74),cy=name.top+name.tall-46+start*.95;return layoutText({text:wish(data),w,h,r,cy,pr,start,max:74,tall:start*1.6,limit:h-250*K,step:start<54?1.6:2})}
+function layoutName(w,h,r,cy,pr=Math.min(2,devicePixelRatio||1),open){const room=open?h*.9:h-310*K;return layoutText({text:data.to,w,h,r,cy:cy??room*.47,pr,start:w*.31,max:270,tall:Math.min(380,room*.6),limit:open?h-10:h-302*K})}
+function layoutWish(w,h,r,name,pr=Math.min(2,devicePixelRatio||1),open){const start=Math.min(w*.105,name.size*.62,74),cy=name.top+name.tall-46+start*.95;return layoutText({text:wish(data),w,h,r,cy,pr,start,max:74,tall:start*1.6,limit:open?h-10:h-250*K,step:start<54?1.6:2})}
 function runSky(fixed,token){
  const w=stage.clientWidth,h=stage.clientHeight,cx=w/2,cy=(h-310*K)*.47,pr=Math.min(2,devicePixelRatio||1),r=rng(data.to);
  canvas.width=w*pr;canvas.height=h*pr;const c=canvas.getContext('2d'),ctx=c;c.scale(pr,pr);
@@ -452,7 +480,7 @@ const sparks=[
 ];
 const styles=[['simple','Simple'],['classic','Classic']];
 const cities=[['home','Any town'],...Object.entries(CITY.list).map(([k,v])=>[k,v.name])];
-const allowed={city:cities,pair:pairs,colour:sparks,letter:styles};
+const allowed={lang:LANGS,group:[['0'],['1']],city:cities,pair:pairs,colour:sparks,letter:styles};
 function choices(obj){
  const result={};
  for(const [key,options] of Object.entries(allowed)){
@@ -492,7 +520,7 @@ function applyTheme(){
 function personaliseButton(){
  const button=document.createElement('button');
  button.id='personalise';button.type='button';button.setAttribute('aria-haspopup','dialog');
- button.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 2M19 1Q19.5 4.5 23 5Q19.5 5.5 19 9Q18.5 5.5 15 5Q18.5 4.5 19 1M19 15Q19.5 18.5 23 19Q19.5 19.5 19 23Q18.5 19.5 15 19Q18.5 18.5 19 15"/></svg><span>City, people and silly extras</span><span id="colourDots" aria-hidden="true"></span><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M5 3L11 9L5 15" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ button.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 2M19 1Q19.5 4.5 23 5Q19.5 5.5 19 9Q18.5 5.5 15 5Q18.5 4.5 19 1M19 15Q19.5 18.5 23 19Q19.5 19.5 19 23Q18.5 19.5 15 19Q18.5 18.5 19 15"/></svg><span>'+tr('extras')+'</span><span id="colourDots" aria-hidden="true"></span><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M5 3L11 9L5 15" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  button.onclick=openPersonalise;copy.querySelector('.note').before(button);updateSwatch()
 }
 function updateSwatch(){
@@ -504,7 +532,7 @@ function openPersonalise(){
  sync();
  const draft={...data,...choices(data)};
  const pane=document.createElement('div');pane.className='editor';
- pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">Make it theirs</h2><button type="button" aria-label="Cancel changes" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div>'+
+ pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">'+tr('panel')+'</h2><button type="button" aria-label="Cancel changes" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div>'+
  '<div id="mini" aria-hidden="true"><div id="miniStars"></div><img id="miniLeft" class="sideTile" alt=""><img id="miniRight" class="sideTile" alt=""><img id="miniTown" alt=""><div id="miniProps"></div><div id="miniMoon"></div><img id="miniFire" alt=""><div id="miniText"><div id="miniName" dir="auto"></div><div id="miniMessage" dir="auto"></div></div></div>';
  modal.className='editing';modal.replaceChildren(pane);
  pane.querySelector('.cancel').onclick=()=>modal.close();
@@ -519,23 +547,23 @@ function openPersonalise(){
   }).join('')+'</div>';
   field.onchange=e=>{draft[key]=e.target.value;refresh()};pane.append(field)
  }
- group('city','City',cities,([key])=>'<span class="cityThumb"><img alt="" data-city="'+key+'"></span>');
+ group('city',tr('city'),cities,([key])=>'<span class="cityThumb"><img alt="" data-city="'+key+'"></span>');
  // Small views of each city, drawn one at a time so the panel opens at once
  (async()=>{for(const im of pane.querySelectorAll('[data-city]')){if(!pane.isConnected)return;im.src=uri(customTown({...draft,city:im.dataset.city}));await im.decode().catch(()=>{});await new Promise(q=>setTimeout(q,16))}})();
  requestAnimationFrame(()=>{for(const row of pane.querySelectorAll('.cityOptions>div,.pairOptions>div')){const on=row.querySelector('input:checked').parentElement;row.scrollLeft=on.offsetLeft-row.clientWidth/2+on.offsetWidth/2}});
  extrasGroup();
  function extrasGroup(){
   const f=document.createElement('fieldset');f.className='extraOptions';
-  f.innerHTML='<legend>Add something silly <small>up to '+PROPS.MAX+'</small></legend><div>'+Object.entries(PROPS.list).map(([k,p])=>'<label><input type="checkbox" name="extra" value="'+k+'"'+(draft.extras.includes(k)?' checked':'')+'><span class="choice"><span class="extraThumb">'+PROPS.thumb(k)+'</span><span>'+p.name+'</span></span></label>').join('')+'</div>';
+  f.innerHTML='<legend>'+tr('silly')+' <small>up to '+PROPS.MAX+'</small></legend><div>'+Object.entries(PROPS.list).map(([k,p])=>'<label><input type="checkbox" name="extra" value="'+k+'"'+(draft.extras.includes(k)?' checked':'')+'><span class="choice"><span class="extraThumb">'+PROPS.thumb(k)+'</span><span>'+p.name+'</span></span></label>').join('')+'</div>';
   f.onchange=e=>{const on=[...f.querySelectorAll('input:checked')].map(x=>x.value);if(on.length>PROPS.MAX){e.target.checked=false;toast('Three is plenty. Take one off first.');return}draft.extras=on;refresh()};pane.append(f)
  }
- group('pair','On the terrace',pairs,([key])=>'<span class="pairThumb"><img alt="" src="'+uri(PEOPLE.has(key)?PEOPLE.thumb(key):ART[key])+'"></span>');
- group('colour','Spark colours',sparks,([key])=>{
+ group('pair',tr('terrace'),pairs,([key])=>'<span class="pairThumb"><img alt="" src="'+uri(PEOPLE.has(key)?PEOPLE.thumb(key):ART[key])+'"></span>');
+ group('colour',tr('spark'),sparks,([key])=>{
   const t=theme({...draft,colour:key});
   const fill=key==='auto'?'conic-gradient(from 35deg,#ffce60,#ff9b46,#ff5c48,#62b0ff,#7ee28c,#ffce60)':t.palette[0];
   return '<i style="background:'+fill+'"></i>'
  });
- const done=btn(pane,'Done',()=>{
+ const done=btn(pane,tr('done'),()=>{
   Object.assign(data,choices(draft));applyTheme();tile();updateSwatch();modal.close()
  });
  done.classList.add('done');
@@ -553,25 +581,16 @@ function openPersonalise(){
  document.fonts.ready.then(()=>{if(pane.isConnected&&modal.open)refresh()})
 }
 
-// Ready-made lines, for anyone who knows what they feel but not what to write
-const LINES={
- Friend:['You picked up every time I called. Thank you for that.','You showed up that day without me asking. I still think about it.','You let me talk about the same thing for months and never got tired of me.','You made me laugh on days I didn’t want to get up.','We hardly meet now, but you still feel close. Thank you for staying.'],
- Funny:['You said “5 minutes” in March. I’m still waiting. Happy New Year anyway.','You still owe me ₹200. I haven’t forgotten. Love you though.','You know too much about me. We have to stay friends now.','Goa ka plan is saal bhi cancel. Dosti nahi.','Tu hamesha late aata hai, par aata zaroor hai. Shukriya.','Sorry for the 47 voice notes. Thank you for hearing at least 3.','Mere bekaar jokes pe hasne ke liye dhanyavaad. 2027 me aur aayenge.'],
- Family:['You asked if I had eaten, every single day. I noticed.','You worried about me quietly. I knew. Thank you.','You let me do it my way, even when it scared you.','Thank you for every lift, every meal and every “call when you reach”.','Home is still wherever you are.'],
- Work:['You took the time to explain it when everyone was busy. Thank you.','You gave me the credit when you didn’t have to.','You told me the truth about my work, kindly. It helped.','You covered for me that week and never brought it up.','You trusted me with something big before I felt ready.'],
- Love:['You were the best part of every ordinary day.','Thank you for being patient with me on my worst days.','You remembered small things I forgot I told you.','I’d pick you again. Every year.'],
- 'हिन्दी':['आपने हर दिन पूछा कि खाना खाया या नहीं। शुक्रिया।','जब भी फ़ोन किया, आपने उठाया। याद रहेगा।','मुश्किल दिनों में आप साथ थे। दिल से शुक्रिया।','तुम्हारी वजह से ये साल अच्छा बीता।','दूर हो, पर अपने लगते हो। साथ बने रहना।']
-};
-let lineTab='Friend';
+const TABS=['Friend','Funny','Family','Work','Love','Group'];let lineTab='Friend';
 function ideas(){
  const box=document.createElement('div'),area=$('message');box.className='ideas';
- box.innerHTML='<p class="ideasTitle" id="ideasTitle">Tap a line, or write your own</p><div class="tabs" role="group" aria-label="Who is it for?"></div><div class="cards" role="group" aria-labelledby="ideasTitle"></div>';
- const tabs=box.children[1],cards=box.children[2];let own='';
+ box.innerHTML='<p class="ideasTitle" id="ideasTitle">'+tr('tapLine')+'</p><div class="tabs" role="group" aria-label="Who is it for?"></div><div class="cards" role="group" aria-labelledby="ideasTitle"></div>';
+ const tabs=box.children[1],cards=box.children[2],lang=LANGS[langIndex(data)][0],order=many()?['Group',...TABS.slice(0,5)]:TABS;let own='';if(many()&&lineTab==='Friend')lineTab='Group';else if(!many()&&lineTab==='Group')lineTab='Friend';
  const mark=()=>{for(const b of cards.children)b.setAttribute('aria-pressed',b.textContent===area.value)};
  function fill(){
-  tabs.replaceChildren(...Object.keys(LINES).map(name=>{const b=document.createElement('button');b.type='button';b.textContent=name;if(name==='हिन्दी')b.lang='hi';b.setAttribute('aria-pressed',name===lineTab);b.onclick=()=>{lineTab=name;fill();cards.scrollLeft=0};return b}));
-  cards.replaceChildren(...LINES[lineTab].map(line=>{const b=document.createElement('button');b.type='button';b.textContent=line;if(lineTab==='हिन्दी')b.lang='hi';b.onclick=()=>{
-   const known=Object.values(LINES).some(a=>a.includes(area.value));
+  tabs.replaceChildren(...order.map(name=>{const b=document.createElement('button');b.type='button';b.textContent=tr(name);b.setAttribute('aria-pressed',name===lineTab);b.onclick=()=>{lineTab=name;fill();cards.scrollLeft=0};return b}));
+  cards.replaceChildren(...BOOK.filter(x=>x[0]===lang&&x[1]===lineTab).map(x=>x[2]).map(line=>{const b=document.createElement('button');b.type='button';b.textContent=line;b.onclick=()=>{
+   const known=BOOK.some(x=>x[2]===area.value);
    if(area.value===line)area.value=own;else{if(!known)own=area.value.trim();area.value=line;if(own)toast('Tap the line again to get your words back.')}
    area.dispatchEvent(new Event('input'));mark()};return b}));mark()
  }
@@ -639,7 +658,7 @@ async function picture(height,style='sky'){
   c.globalCompositeOperation='lighter';for(const p of n.nodes){const s=1.25+p.rad;c.globalAlpha=.5+.45*p.t;c.drawImage(dotOf(p.t<.12?'#fff6e2':t.palette[p.col%3]),p.x-s,p.y-s,2*s,2*s)}c.globalAlpha=1;c.globalCompositeOperation='source-over';
   const line=wish(data)+' 2027',under=n.top+n.tall-46;let z=story?31:23;const set=()=>c.font=slant(line)+' '+z+'px '+fonts('display');set();while(c.measureText(line).width>W*.86){z-=.5;set()}
   c.shadowColor='#040c19';c.shadowBlur=24;c.fillStyle='#fff3da';c.fillText(line,W/2,under+z*1.02);c.fillText(line,W/2,under+z*1.02);
-  let q=story?17:14;const by=(hindi(data)?'— ':'from ')+data.from,setBy=()=>c.font='500 '+q+'px '+fonts('body');setBy();while(c.measureText(by).width>W*.8){q-=.5;setBy()}
+  let q=story?17:14;const by=(langOf(data)?'— ':'from ')+data.from,setBy=()=>c.font='500 '+q+'px '+fonts('body');setBy();while(c.measureText(by).width>W*.8){q-=.5;setBy()}
   c.fillStyle='#ffdc9b';c.fillText(by,W/2,under+z*1.02+z*.62+q);c.shadowBlur=0;foot(SITE_NAME)
  }else{
   let size=story?23:20,lines,total;const msg=data.message.replace(/\s+/g,' '),first=wish(data)+',';
@@ -659,6 +678,7 @@ async function picture(height,style='sky'){
 }
 const APPS=['Instagram','WhatsApp','Facebook','X','Save'];ICON.More='<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>';
 function keep(){
+ count('picture');
  modal.className='editing sharing';
  const phone=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare,pick={style:'sky',size:1920};
  const pane=document.createElement('div');pane.className='editor';
@@ -702,7 +722,7 @@ function keep(){
 }
 function load(){
  if(modal.open)modal.close();
- const link=location.hash.slice(1);if(link){let value=recipient(link);if(value){data=value;role='recipient';openStep('opening');return}toast('This link looks incomplete. Ask for the full link.')}openStep('who')}
+ const link=location.hash.slice(1);if(link){let value=recipient(link);if(value){data=value;role='recipient';count(value.group==='1'?'/opened-group':'/opened',true);openStep('opening');return}toast('This link looks incomplete. Ask for the full link.')}count('/',true);openStep('who')}
 modal.addEventListener('close',()=>{body.classList.remove('locked');modal.className=''});
 window.onhashchange=load;load();
 setInterval(()=>{if($('count')&&!pinned)$('count').textContent=countdown()},1000);
