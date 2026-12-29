@@ -78,7 +78,8 @@ Thank you for always being there for me and for listening when I needed someone.
 `;
 const DAY0=Date.UTC(2026,11,1),RATE=.55,ORDER=6,ALPHA='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const enc=new TextEncoder(),SETS={city:4,pair:2,colour:3,letter:1};
-const order={city:['home','mumbai','delhi','bengaluru','kolkata','hyderabad','jaipur','dubai','singapore','london','newyork'],pair:['friends','family','couple'],colour:['auto','gold','coral','blue','green'],letter:['simple','classic'],extras:['cat','dog','hats','chai','uncle','ufo','auto','moon']};
+const order={city:['home','mumbai','delhi','bengaluru','kolkata','hyderabad','jaipur','dubai','singapore','london','newyork'],pair:['friends','family','couple'],colour:['auto','gold','coral','blue','green'],letter:['simple','classic'],extras:['cat','dog','hats','chai','uncle','ufo','auto','moon'],
+ more:['boys','girls','gang','lads','ladies','love','parents','solo']}; // add new groups only at the end, up to 16
 // Guesses the next bit from up to six letters before it. Only plain arithmetic, so every browser agrees.
 function model(){
  const seen=new Map(),past=[];let keys=[],node=1;
@@ -106,8 +107,8 @@ function pack(d){
  const text=enc.encode(d.to+'\n'+d.from+'\n'+d.message+'\0'),w=writer(),put=(v,n)=>{for(let i=n-1;i>=0;i--)w.bit(v>>i&1)};
  const day=Math.round((Date.parse(d.date)-DAY0)/864e5);if(!(day>=0&&day<512))return null;
  put(check(text),8);put(day,9);
- const ids=Object.keys(SETS).map(k=>Math.max(0,order[k].indexOf(d[k]))),extra=order.extras.reduce((a,k,i)=>a|((d.extras||[]).includes(k)?1<<i:0),0),plain=!extra&&ids.every(i=>!i);
- w.bit(plain?1:0,52000);if(!plain){Object.keys(SETS).forEach((k,i)=>put(ids[i],SETS[k]));w.bit(extra?1:0);if(extra)put(extra,8)}
+ const plus=order.more.indexOf(d.pair),ids=Object.keys(SETS).map(k=>k==='pair'&&plus>=0?3:Math.max(0,order[k].indexOf(d[k]))),extra=order.extras.reduce((a,k,i)=>a|((d.extras||[]).includes(k)?1<<i:0),0),plain=!extra&&ids.every(i=>!i);
+ w.bit(plain?1:0,52000);if(!plain){Object.keys(SETS).forEach((k,i)=>put(ids[i],SETS[k]));if(plus>=0)put(plus,4);w.bit(extra?1:0);if(extra)put(extra,8)}
  const m=primed();for(const b of text)for(let i=7;i>=0;i--){const v=b>>i&1;w.bit(v,m.guess());m.learn(v)}
  let n=1n;for(const b of w.end())n=n*256n+BigInt(b);let s='';while(n){s=ALPHA[Number(n%62n)]+s;n/=62n}return '2'+s
 }
@@ -115,7 +116,7 @@ function unpack(s){
  let n=0n;for(const c of s.slice(1)){const i=ALPHA.indexOf(c);if(i<0)return null;n=n*62n+BigInt(i)}
  const bytes=[];while(n>1n){bytes.unshift(Number(n%256n));n/=256n}if(n!==1n)return null;
  const r=reader(bytes),get=k=>{let v=0;while(k--)v=v*2+r.bit();return v},sum=get(8),day=get(9),o={extras:[]};
- if(!r.bit(52000)){for(const k in SETS)o[k]=order[k][get(SETS[k])];if(r.bit()){const x=get(8);o.extras=order.extras.filter((_,i)=>x>>i&1)}}
+ if(!r.bit(52000)){let far=false;for(const k in SETS){const v=get(SETS[k]);if(k==='pair'&&v===3)far=true;o[k]=order[k][v]}if(far)o.pair=order.more[get(4)];if(r.bit()){const x=get(8);o.extras=order.extras.filter((_,i)=>x>>i&1)}}
  const m=primed(),text=[];for(;;){let b=0;for(let i=0;i<8;i++){const v=r.bit(m.guess());m.learn(v);b=b*2+v}text.push(b);if(!b)break;if(text.length>4000||r.over())return null}
  if(check(text)!==sum)return null;
  const [to,from,message]=new TextDecoder().decode(new Uint8Array(text.slice(0,-1))).split('\n');

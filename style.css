@@ -521,3 +521,8 @@ h1 em,.salute,.wish,#miniName{font-style:normal}
 /* Stickers sit in front of the lit windows and sparks */
 #props{z-index:0}
 #show #props{z-index:2}
+
+/* People picker scrolls sideways, like the cities */
+.editor .pairOptions>div{overflow-x:auto;scrollbar-width:none;grid-auto-columns:104px;margin-inline:-18px;padding:2px 18px 3px;overscroll-behavior-x:contain}
+.pairOptions>div::-webkit-scrollbar{display:none}
+.pairThumb{min-height:56px}.pairThumb img{height:50px;max-width:100%}

@@ -442,7 +442,7 @@ new ResizeObserver(()=>{
  LIFE.stop();canvas.hidden=true;clearTimeout(redraw);redraw=setTimeout(()=>{if(body.id!=='show')LIFE.start(body.id)},140)
 }).observe(stage);
 // Only these fixed choices can be resolved from a shared URL.
-const pairs=[['friends','Friends'],['family','Parent and child'],['couple','Older couple']];
+const pairs=[['friends','Girl and boy'],...['boys','girls','gang','lads','ladies','love'].map(k=>[k,PEOPLE.names(k)]),['family','Parent and child'],['parents',PEOPLE.names('parents')],['couple','Older couple'],['solo',PEOPLE.names('solo')]];
 const sparks=[
  ['auto','By name',null,'#ffce80'],
  ['gold','Gold',[2,1,2,5],'#ffd683'],
@@ -471,6 +471,7 @@ function sideTown(d){const city=choices(d).city;return city==='home'?ART.repeat:
 function customTown(d){
  const {pair:key,city}=choices(d),base=city==='home'?ART.town:CITY.tile(city);
  if(key==='friends')return base;
+ if(PEOPLE.has(key))return base.replace(/<g [^>]*class="pair"[^>]*>.*?<\/g>/s,PEOPLE.place(key));
  const body=ART[key].slice(ART[key].indexOf('>')+1,-6);
  const x=key==='family'?207:192;
  return base.replace(/<g [^>]*class="pair"[^>]*>.*?<\/g>/s,
@@ -521,14 +522,14 @@ function openPersonalise(){
  group('city','City',cities,([key])=>'<span class="cityThumb"><img alt="" data-city="'+key+'"></span>');
  // Small views of each city, drawn one at a time so the panel opens at once
  (async()=>{for(const im of pane.querySelectorAll('[data-city]')){if(!pane.isConnected)return;im.src=uri(customTown({...draft,city:im.dataset.city}));await im.decode().catch(()=>{});await new Promise(q=>setTimeout(q,16))}})();
- requestAnimationFrame(()=>{const row=pane.querySelector('.cityOptions>div'),on=row.querySelector('input:checked').parentElement;row.scrollLeft=on.offsetLeft-row.clientWidth/2+on.offsetWidth/2});
+ requestAnimationFrame(()=>{for(const row of pane.querySelectorAll('.cityOptions>div,.pairOptions>div')){const on=row.querySelector('input:checked').parentElement;row.scrollLeft=on.offsetLeft-row.clientWidth/2+on.offsetWidth/2}});
  extrasGroup();
  function extrasGroup(){
   const f=document.createElement('fieldset');f.className='extraOptions';
   f.innerHTML='<legend>Add something silly <small>up to '+PROPS.MAX+'</small></legend><div>'+Object.entries(PROPS.list).map(([k,p])=>'<label><input type="checkbox" name="extra" value="'+k+'"'+(draft.extras.includes(k)?' checked':'')+'><span class="choice"><span class="extraThumb">'+PROPS.thumb(k)+'</span><span>'+p.name+'</span></span></label>').join('')+'</div>';
   f.onchange=e=>{const on=[...f.querySelectorAll('input:checked')].map(x=>x.value);if(on.length>PROPS.MAX){e.target.checked=false;toast('Three is plenty. Take one off first.');return}draft.extras=on;refresh()};pane.append(f)
  }
- group('pair','On the terrace',pairs,([key])=>'<span class="pairThumb"><img alt="" src="'+uri(ART[key])+'"></span>');
+ group('pair','On the terrace',pairs,([key])=>'<span class="pairThumb"><img alt="" src="'+uri(PEOPLE.has(key)?PEOPLE.thumb(key):ART[key])+'"></span>');
  group('colour','Spark colours',sparks,([key])=>{
   const t=theme({...draft,colour:key});
   const fill=key==='auto'?'conic-gradient(from 35deg,#ffce60,#ff9b46,#ff5c48,#62b0ff,#7ee28c,#ffce60)':t.palette[0];
