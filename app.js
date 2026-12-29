@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), stage=$('stage'),copy=$('copy'),actions=$('actions'),city=$('city'),modal=$('modal'),body=document.body;
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let canvas=$('sparks');
-let data={to:'',message:'',from:''},role='maker',sound=false,frame,episode=0,ac,delayId,timer,pinned=false;
+let data={to:'',message:'',from:''},role='maker',sound=true,frame,episode=0,ac,delayId,timer,pinned=false;
 const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}),letters=t=>Array.from(segments.segment(t),x=>x.segment),len=t=>letters(t).length;
 // Drops control and direction-override characters. Keeps the joiners Indian scripts need.
 const tidy=t=>t.replace(/[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
@@ -57,14 +57,20 @@ function btn(parent,label,fn,style='primary'){
 }
 function audioButton(label){
  const el=btn($('top'),'',()=>{sound=!sound;update();if(sound){if(!wake()){sound=false;update();toast('Sound is unavailable on this device.');return}if(body.id==='show')playShow((performance.now()-showBegan)/1000);else sample()}else hush()},'icon'+(label?' pill':''));
- function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+(sound?'Sound on':'Turn sound on')+'</span>':'');el.setAttribute('aria-label','Sound');el.setAttribute('aria-pressed',sound);el.title=sound?'Turn sound off':'Turn sound on'}
+ function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+(sound?'Sound on':'Sound off')+'</span>':'');el.setAttribute('aria-label','Sound');el.setAttribute('aria-pressed',sound);el.title=sound?'Turn sound off':'Turn sound on'}
  update()
 }
 let showBegan=0,playing=null;const tracks={};
 function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return true}catch{return false}}
 function trackOf(name,events,seconds){
- if(!tracks[name]){const [l,r]=SOUND.track(events,seconds,44100),b=ac.createBuffer(2,l.length,44100);b.getChannelData(0).set(l);b.getChannelData(1).set(r);tracks[name]=b}
+ if(!tracks[name]){const [l,r]=mixed[name]||SOUND.track(events,seconds,44100),b=ac.createBuffer(2,l.length,44100);b.getChannelData(0).set(l);b.getChannelData(1).set(r);tracks[name]=b}
  return tracks[name]
+}
+const mixed={};
+function mixAhead(){
+ if(!sound||mixed.show||tracks.show)return;
+ const work=()=>{if(sound&&!mixed.show&&!tracks.show)mixed.show=SOUND.track(EVENTS,SHOW.end+1.4,44100)};
+ window.requestIdleCallback?requestIdleCallback(work,{timeout:2500}):setTimeout(work,900)
 }
 function hush(){try{playing?.stop()}catch{}playing=null}
 function play(buffer,from){hush();if(from>=buffer.duration)return;playing=ac.createBufferSource();playing.buffer=buffer;playing.connect(ac.destination);playing.start(0,Math.max(0,from))}
@@ -113,18 +119,19 @@ function openStep(step,opts={}){
  applyTheme();tile();const to=escapeText(data.to.trim()),from=escapeText(data.from.trim());
  if(step==='who'){
   copy.innerHTML='<div id="skyName" aria-hidden="true"></div><h1>Who made your year better?</h1><p class="hint">Put their name in the sky and tell them why.</p>'+'<p class="count" id="count">'+(opts.count||countdown())+'</p>'+field('to','Their name','Type a name and look up');
-  madeBy();
-  btn(actions,'Next',()=>{sync();if(valid('to','Please enter their name.'))openStep('why')})
+  btn(actions,'Next',()=>{sync();if(valid('to','Please enter their name.'))openStep('why')});
+  madeBy()
  }else if(step==='why'){
   $('top').innerHTML='';const back=btn($('top'),'Back',()=>{sync();openStep('who')},'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');
   copy.innerHTML='<h1>What did <em dir="auto">'+to+'</em> do?</h1>'+field('message','Your message','One small thing you remember')+field('from','Your name','Enter your name')+'<p class="note">Your words stay inside the link. Anyone with the link can read them.</p>';
-  personaliseButton();audioButton(true);ideas();
+  personaliseButton();audioButton(true);ideas();mixAhead();
   btn(actions,'Put it in the sky',()=>{sync();if(!valid('message','Write a few words for them.')||!valid('from','Please enter your name.'))return;
    for(let i of ['to','from','message'])data[i]=tidy(data[i]);data.date=dateStamp();role='maker';openStep('show')})
  }else if(step==='opening'){
-  fontsReady();audioButton(true);copy.innerHTML='<h1><em dir="auto">'+to+',</em> look&nbsp;up</h1><p class="hint"><bdi>'+from+'</bdi> has something to tell you.</p>';
+  fontsReady();audioButton(true);mixAhead();copy.innerHTML='<h1><em dir="auto">'+to+',</em> look&nbsp;up</h1><p class="hint"><bdi>'+from+'</bdi> has something to tell you.</p>';
   btn(actions,'Look up',()=>openStep('show'))
  }else if(step==='show'){
+  if(sound)wake();
   audioButton();copy.setAttribute('aria-label',data.to);
   $('sparks').hidden=false;
   Promise.all([fontsReady(),tile()]).then(()=>{
@@ -273,14 +280,13 @@ function endActions(){
  }
 }
 function madeBy(){
- if(MAKER.support){const t=document.createElement('a');t.className='chai';t.href=MAKER.support;t.target='_blank';t.rel='noopener';t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h11v5.500a4.500 4.500 0 0 1-4.500 4.500h-2A4.500 4.500 0 0 1 5 15.500zM16 11.500h1.500a2.250 2.250 0 0 1 0 4.500H16M8.500 3.500c-.8 1 .8 1.800 0 3M12.500 3.500c-.8 1 .8 1.800 0 3"/></svg><span>Buy me a chai</span>';$('top').firstChild.replaceWith(t)}
- const b=btn($('top'),'Made by Shubham',()=>{
+ const b=btn(actions,'Made by Shubham',()=>{
   dialog('Hi, I’m Shubham');
   modal.insertAdjacentHTML('beforeend','<p>I made this for New Year 2027, for everyone who means to say thank you and never gets around to it.</p>');
   const link=(text,url,style)=>{const a=document.createElement('a');a.className='btn '+style;a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';modal.append(a)};
-  link('Say hi on LinkedIn',MAKER.linkedin,'primary');if(MAKER.support)link('Buy me a chai',MAKER.support,'secondary');
+  link('Say hi on LinkedIn',MAKER.linkedin,'primary');if(MAKER.support)link('Buy me a cookie',MAKER.support,'secondary');
   btn(modal,'Close',()=>modal.close(),'link')
- },'madeby')
+ },'madeby');b.insertAdjacentHTML('beforeend',' <span aria-hidden="true">♥\uFE0E</span>')
 }
 function recipient(fragment){
  try{if(fragment.length>50000)return null;const x=decoded(fragment);

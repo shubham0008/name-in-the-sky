@@ -492,14 +492,18 @@ body:not(#show) #sparks{z-index:-1}
 @media(max-width:359px){.quick button{font-size:11px}}
 @media(min-width:760px){#end #actions,.short #end #actions,.flat #end #actions{grid-template-columns:minmax(250px,340px) 400px;justify-content:center;align-items:center;gap:22px;padding-inline:var(--gutter)}#end #actions .quick{grid-column:auto}}
 /* Made by */
-.madeby{margin-left:auto;width:auto;min-height:44px;padding:0 8px;font-size:14px;font-weight:500;color:var(--quiet);text-decoration:underline;text-decoration-color:#8396aa80;text-underline-offset:4px;border-radius:10px}
+#actions .madeby{width:auto;min-height:28px;padding:4px 12px;margin:-2px 0 -8px;font-size:11.5px;line-height:1.2;font-weight:450;color:#b4bfcc;border-radius:14px}
+.madeby span{color:#ff8a7a}
+@media(hover:hover){.madeby:hover{color:var(--paper)}}
 dialog a.btn{display:block;text-decoration:none;padding:15px 18px}
 dialog a.primary{color:var(--ink)}
 @media(max-width:759px){.quick{width:calc(100% + 20px);margin-inline:-10px}.quick button{font-size:min(2.85vw,12px);letter-spacing:-.01em;white-space:nowrap}}
 
-.chai{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid #ffc14d8c;background:#0a1d36b3;color:var(--name);font-size:14px;font-weight:550;text-decoration:none}
-.chai svg{width:20px;height:20px}
-.chai:active{background:var(--disabled)}
-@media(hover:hover){.chai:hover{background:#1d3041}}
-#who #copy{padding-top:58px}
 .quick{max-width:none!important}@media(min-width:480px) and (max-width:759px){.quick button{font-size:12px}}
+/* A phone held sideways: keep the name box in view */
+.flat #who #skyName{display:none}
+.flat #who #copy{padding:16px 0 6px}
+.flat #who h1{font-size:27px;white-space:nowrap}
+.flat #who .count{margin-top:4px}
+.flat #who .entry{margin-top:8px}
+.flat #who #room{height:calc(150px*var(--k) + var(--extra))}

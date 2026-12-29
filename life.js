@@ -54,7 +54,7 @@ function live(G,gl,step,mine){
    const v=tidy($('to').value);
    if(v!==typed){typed=v;due=t+.16;swap=t+1.4}
    if(due&&t>due){due=0;if(typed!==shown)write(typed)}
-   if(!typed&&t>swap&&document.activeElement!==$('to')){swap=t+3.4;write(GUESTS[guest++%GUESTS.length]);const b=slot.getBoundingClientRect(),s=stage.getBoundingClientRect(),pal=theme({...data,to:shown}).palette;shell([pal[0],pal[3]],w/2,b.top-s.top+b.height*.46)}
+   if(!typed&&t>swap&&slot.offsetHeight&&document.activeElement!==$('to')){swap=t+3.4;write(GUESTS[guest++%GUESTS.length]);const b=slot.getBoundingClientRect(),s=stage.getBoundingClientRect(),pal=theme({...data,to:shown}).palette;shell([pal[0],pal[3]],w/2,b.top-s.top+b.height*.46)}
   }
   if(t>next&&step!=='why'){shell();next=t+(lit?2.6:1.5)+r()*2.2}
   gl.clear(gl.COLOR_BUFFER_BIT);const q=G.quads;gl.useProgram(q.p);gl.uniform1f(q.u.u_t,t);gl.uniform2f(q.u.u_fade,1e6,2e6);
