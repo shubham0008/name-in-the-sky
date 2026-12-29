@@ -507,3 +507,14 @@ dialog a.primary{color:var(--ink)}
 .flat #who .count{margin-top:4px}
 .flat #who .entry{margin-top:8px}
 .flat #who #room{height:calc(150px*var(--k) + var(--extra))}
+
+/* Two fonts only: Lora for names and headings, DM Sans for everything else. No slanted letters. */
+h1 em,.salute,.wish,#miniName{font-style:normal}
+.salute,h1 em,#miniName{font-weight:600}
+
+.apps:has(:nth-child(6)){grid-template-columns:repeat(6,1fr)}
+#end #actions .madeby{grid-column:1/-1;justify-self:center;margin:0 0 -6px}
+#stage{touch-action:manipulation}
+#end #actions .madeby{font-size:11.5px;padding:4px 12px;min-height:28px}
+#end #status{bottom:236px}
+@media(min-width:760px){#end #status{bottom:150px}}

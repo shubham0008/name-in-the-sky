@@ -235,20 +235,23 @@ async function copyPicture(png){try{await navigator.clipboard.write([new Clipboa
 const pasteKeys=/Mac/.test(navigator.platform)?'⌘V':'Ctrl+V';
 const linkText=()=>role==='recipient'?publicText()+' '+SITE:personText()+' '+personLink();
 function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-let storyFile=null; // made while the end screen settles, so the share menu can open at the first tap
+let storyFile=null,storyPng=null; // made while the end screen settles, so Instagram can open at the first tap
+const isApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+function prepareStory(){storyFile=storyFile||asFile(onPhone()?1920:1350,'sky').then(f=>{asPng(f).then(b=>storyPng=b).catch(()=>{});return f});storyFile.catch(()=>storyFile=null);return storyFile}
 async function instagram(file){
- const phone=onPhone();
- if(!phone)openTab('https://www.instagram.com/');
- navigator.clipboard?.writeText(SITE).catch(()=>{});
- file=await(file||(storyFile=storyFile||asFile(phone?1920:1350,'sky')));
- if(phone&&navigator.canShare?.({files:[file]})){
-  toast('Pick Instagram, then Story. The site link is copied for a Link sticker.');
-  try{await navigator.share({files:[file],title:''});return}catch(e){if(e.name==='AbortError')return}
+ if(!onPhone()){openTab('https://www.instagram.com/');file=await(file||prepareStory());const ok=storyPng&&await copyPicture(storyPng);if(!ok)saveFile(file);toast(ok?'Picture copied. Paste it into a new Instagram post with '+pasteKeys+'.':'Picture saved. Add it to your Instagram post.');return}
+ // Phones: put the picture where Instagram can find it, then open the Story camera itself
+ file=await(file||prepareStory());
+ if(isApple()){
+  const ok=storyPng&&await copyPicture(storyPng);
+  toast(ok?'Picture copied. In your Story, tap Aa, then paste.':'Opening Instagram.');
+  leaveTo('instagram://story-camera')
+ }else{
+  saveFile(file);toast('Picture saved. Pick it from your gallery.');
+  setTimeout(()=>{location.href='intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent('https://www.instagram.com/')+';end'},700)
  }
- saveFile(file);
- if(phone){toast('Picture saved. Pick it from your gallery in Instagram.');setTimeout(()=>location.href='instagram://story-camera',900)}
- else toast('Picture saved and site link copied. Add both to your Instagram post.')
 }
+function leaveTo(app){const t=setTimeout(()=>{if(!document.hidden)location.href='https://www.instagram.com/'},2200);document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});location.href=app}
 const facebook=()=>openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE));
 const postX=()=>openTab('https://x.com/intent/post?text='+encodeURIComponent(publicText())+'&url='+encodeURIComponent(SITE));
 const ICON={
@@ -269,7 +272,7 @@ function quickRow(items){
  actions.append(row)
 }
 function endActions(){
- storyFile=null;const mine=episode;setTimeout(()=>{if(episode===mine&&!storyFile){storyFile=asFile(onPhone()?1920:1350,'sky');storyFile.catch(()=>storyFile=null)}},1500);
+ storyFile=storyPng=null;const mine=episode;setTimeout(()=>{if(episode===mine)prepareStory()},1500);
  const social=[['Instagram',()=>instagram()],['Facebook',facebook],['X',postX]];
  if(role==='recipient'){
   btn(actions,'Send one back to '+data.from,()=>{data={to:data.from,from:data.to,message:'',...choices(data)};role='maker';openStep('why')});
@@ -278,6 +281,8 @@ function endActions(){
   const b=btn(actions,'Send to '+data.to+' on WhatsApp',()=>whatsapp(personText()+' '+personLink()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
   quickRow([['Copy link',()=>copyText(personText()+' '+personLink(),'Link copied. Paste it to '+data.to+'.')],...social,['Picture',keep],['Change',()=>openStep('why')]])
  }
+ madeBy();
+ if(!tapHint&&!reduce.matches)setTimeout(()=>{if(episode===mine&&!tapHint&&!modal.open){tapHint=true;toast('Tap the sky for more fireworks.')}},2600)
 }
 function madeBy(){
  const b=btn(actions,'Made by Shubham',()=>{
@@ -300,13 +305,13 @@ const clamp=t=>Math.max(0,Math.min(1,t)),mix=(x,y,k)=>x+(y-x)*k;
 const fonts=key=>getComputedStyle(document.documentElement).getPropertyValue('--'+key).trim();
 async function fontsReady(){
  const sample=data.to+data.message+data.from;
- const load=Promise.all(['500 32px '+fonts('display'),'italic 500 30px '+fonts('display'),'700 100px '+fonts('display'),'400 25px '+fonts('body'),'500 20px '+fonts('body')].map(spec=>document.fonts.load(spec,sample))).catch(()=>{});
+ const load=Promise.all(['500 32px '+fonts('display'),'700 100px '+fonts('display'),'400 25px '+fonts('body'),'500 20px '+fonts('body')].map(spec=>document.fonts.load(spec,sample))).catch(()=>{});
  // A slow or failed font must never leave the sky empty
  await Promise.race([load,new Promise(done=>setTimeout(done,3000))])
 }
 const whole=(ctx,text,width)=>text.trim().split(/\s+/).every(word=>ctx.measureText(word).width<=width);
 // Indian scripts and Arabic stay upright. Slanting them distorts the letters.
-const slant=t=>/[\u0600-\u0dff]/.test(t)?'500':'italic 500';
+const slant=()=>'500';
 function wrap(ctx,text,width){
  let lines=[];
  for(const paragraph of text.split('\n')){
@@ -419,6 +424,17 @@ function runSky(fixed,token){
 reduce.addEventListener('change',()=>{if(!reduce.matches)return;if(body.id==='show')openStep('words');else document.getAnimations().forEach(a=>a.finish())});
 let lastWidth=innerWidth;
 window.addEventListener('resize',()=>{if(innerWidth===lastWidth&&matchMedia('(pointer:coarse)').matches)return;lastWidth=innerWidth;fitHeight();fitWords();fitShelf();if(body.id==='show')openStep('words');else tile()});
+// Tap the sky, get a firework
+let tapHint=false;
+stage.addEventListener('pointerdown',e=>{
+ if(!['who','opening','words','end'].includes(body.id)||e.target.closest('button,a,input,textarea,label,#actions'))return;
+ const s=stage.getBoundingClientRect(),y=e.clientY-s.top;if(y>s.height-parseFloat(stage.style.getPropertyValue('--extra')||0)-150*K)return;
+ if(LIFE.tap(e.clientX-s.left,y)){tapHint=true;if(sound&&wake())pop((e.clientX-s.left)/s.width*2-1)}
+});
+function pop(x){
+ const n=1+Math.floor(Math.random()*3),b=trackOf('pop'+n,[{kind:'shell',t:.02,k:[.62,.7,.55][n-1]},{kind:'crack',t:.02+n*.05,k:.35}],1.7),s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=.9+Math.random()*.25;
+ if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,x*.6));s.connect(p).connect(ac.destination)}else s.connect(ac.destination);s.start()
+}
 // The moving sky is drawn for one exact size. Whenever the page changes size, draw it again.
 let redraw;
 new ResizeObserver(()=>{
@@ -470,7 +486,6 @@ function applyTheme(){
  const t=theme(data);
  $('props').innerHTML=PROPS.town(data);$('moon').innerHTML=PROPS.moon(data);
  stage.style.setProperty('--name',t.accent);
- stage.dataset.letter=t.letter;
  $('cinders').style.backgroundImage='url("'+uri(customEmbers(data))+'")'
 }
 function personaliseButton(){
@@ -482,7 +497,7 @@ function personaliseButton(){
 function updateSwatch(){
  const t=theme(data);
  $('colourDots').innerHTML=[t.palette[0],t.colour==='auto'?t.palette[1]:t.accent,t.palette[3]].map(c=>'<i style="background:'+c+'"></i>').join('');
- $('personalise').setAttribute('aria-label','City, people and silly extras: '+cities.find(item=>item[0]===t.city)[1]+', '+pairs.find(item=>item[0]===t.pair)[1]+', '+t.label+', '+t.letter)
+ $('personalise').setAttribute('aria-label','City, people and silly extras: '+cities.find(item=>item[0]===t.city)[1]+', '+pairs.find(item=>item[0]===t.pair)[1]+', '+t.label)
 }
 function openPersonalise(){
  sync();
@@ -519,14 +534,13 @@ function openPersonalise(){
   const fill=key==='auto'?'conic-gradient(from 35deg,#ffce60,#ff9b46,#ff5c48,#62b0ff,#7ee28c,#ffce60)':t.palette[0];
   return '<i style="background:'+fill+'"></i>'
  });
- group('letter','Message lettering',styles,()=>'<span class="aa">Aa</span>');
  const done=btn(pane,'Done',()=>{
   Object.assign(data,choices(draft));applyTheme();tile();updateSwatch();modal.close()
  });
  done.classList.add('done');
  function refresh(){
   const t=theme(draft),box=$('mini'),name=$('miniName');
-  box.style.setProperty('--accent',t.accent);box.dataset.letter=t.letter;
+  box.style.setProperty('--accent',t.accent);
   $('miniTown').src=uri(customTown(draft));$('miniProps').innerHTML=PROPS.town(draft);$('miniMoon').innerHTML=PROPS.moon(draft);$('miniLeft').src=$('miniRight').src=uri(sideTown(draft));$('miniFire').src=uri(customEmbers(draft));
   let size=33;name.style.whiteSpace='nowrap';name.style.fontSize=size+'px';
   while(size>16&&name.scrollWidth>name.clientWidth)name.style.fontSize=(--size)+'px';
@@ -541,6 +555,7 @@ function openPersonalise(){
 // Ready-made lines, for anyone who knows what they feel but not what to write
 const LINES={
  Friend:['You picked up every time I called. Thank you for that.','You showed up that day without me asking. I still think about it.','You let me talk about the same thing for months and never got tired of me.','You made me laugh on days I didn’t want to get up.','We hardly meet now, but you still feel close. Thank you for staying.'],
+ Funny:['You said “5 minutes” in March. I’m still waiting. Happy New Year anyway.','You still owe me ₹200. I haven’t forgotten. Love you though.','You know too much about me. We have to stay friends now.','Goa ka plan is saal bhi cancel. Dosti nahi.','Tu hamesha late aata hai, par aata zaroor hai. Shukriya.','Sorry for the 47 voice notes. Thank you for hearing at least 3.','Mere bekaar jokes pe hasne ke liye dhanyavaad. 2027 me aur aayenge.'],
  Family:['You asked if I had eaten, every single day. I noticed.','You worried about me quietly. I knew. Thank you.','You let me do it my way, even when it scared you.','Thank you for every lift, every meal and every “call when you reach”.','Home is still wherever you are.'],
  Work:['You took the time to explain it when everyone was busy. Thank you.','You gave me the credit when you didn’t have to.','You told me the truth about my work, kindly. It helped.','You covered for me that week and never brought it up.','You trusted me with something big before I felt ready.'],
  Love:['You were the best part of every ordinary day.','Thank you for being patient with me on my worst days.','You remembered small things I forgot I told you.','I’d pick you again. Every year.'],
@@ -630,7 +645,7 @@ async function picture(height,style='sky'){
   const date=new Date(data.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   do{
    lines=[];total=0;
-   for(const [text,style,ratio,family,col,gap] of [[first,slant(first),1.02,'display','#fff3da',0],[data.to,slant(data.to),1.8,'display',t.accent,0],[msg,'400',1,t.letter==='classic'?'display':'body','#f7efe0',.5],['— '+data.from,'500',.87,'body','#ffdc9b',.65]]){
+   for(const [text,style,ratio,family,col,gap] of [[first,slant(first),1.02,'display','#fff3da',0],[data.to,slant(data.to),1.8,'display',t.accent,0],[msg,'400',1,'body','#f7efe0',.5],['— '+data.from,'500',.87,'body','#ffdc9b',.65]]){
     let sz=size*ratio;const set=()=>c.font=style+' '+sz+'px '+fonts(family);set();while(sz>9&&!whole(c,text,308)){sz-=.5;set()}
     total+=size*gap;for(const l of wrap(c,text,308)){lines.push([l,c.font,col,total+sz*.72]);total+=sz*1.44}
    }
@@ -641,7 +656,7 @@ async function picture(height,style='sky'){
  }
  return board
 }
-const APPS=['Instagram','WhatsApp','Facebook','X','Save'];
+const APPS=['Instagram','WhatsApp','Facebook','X','Save'];ICON.More='<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>';
 function keep(){
  modal.className='editing sharing';
  const phone=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare,pick={style:'sky',size:1920};
@@ -654,22 +669,23 @@ function keep(){
   f.onchange=e=>{pick[key]=key==='size'?+e.target.value:e.target.value;draw()};row.append(f)
  }
  const apps=document.createElement('div');apps.className='apps';
- for(const name of APPS){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+name+'</span>';b.onclick=()=>send(name);apps.append(b)}
+ for(const name of phone?[...APPS,'More']:APPS){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+name+'</span>';b.onclick=()=>send(name);apps.append(b)}
  pane.append(apps);
- const tip=document.createElement('p');tip.className='tip';tip.textContent=phone?'Your phone’s share menu opens. Pick the app there, and the link goes with the picture.':'The site opens with your link ready. Then paste the picture.';pane.append(tip);
+ const tip=document.createElement('p');tip.className='tip';tip.textContent=phone?'WhatsApp and X open your phone’s share menu. Pick the app there, and the link goes with the picture.':'The site opens with your link ready. Then paste the picture.';pane.append(tip);
  const made={};let file=null,png=null,turn=0;
  async function draw(){
   const id=pick.style+pick.size,mine=++turn;file=png=null;for(const b of apps.children)b.disabled=true;
   try{
    const f=await(made[id]=made[id]||asFile(pick.size,pick.style));
    if(mine!==turn||!pane.isConnected)return;
-   file=f;if(!phone)asPng(f).then(b=>{if(mine===turn)png=b}).catch(()=>{});const img=$('shot'),old=img.src;img.src=URL.createObjectURL(f);if(old)URL.revokeObjectURL(old);img.className=pick.size===1920?'tall':'';for(const b of apps.children)b.disabled=false
+   file=f;asPng(f).then(b=>{if(mine===turn)png=b}).catch(()=>{});const img=$('shot'),old=img.src;img.src=URL.createObjectURL(f);if(old)URL.revokeObjectURL(old);img.className=pick.size===1920?'tall':'';for(const b of apps.children)b.disabled=false
   }catch{delete made[id];toast('Couldn’t make this picture. Please try again.')}
  }
  async function send(name){
   if(!file)return;const f=file;
   if(name==='Save'){saveFile(f);modal.close();toast('Picture saved.');return}
-  if(name==='Instagram'){modal.close();instagram(f);return}
+  if(name==='Instagram'){modal.close();storyPng=png;instagram(f);return}
+  if(name==='More'){try{await navigator.share({files:[f],title:''})}catch(e){if(e.name!=='AbortError'){saveFile(f);toast('Picture saved.')}}return}
   if(phone){
    // WhatsApp gets the personal link as the caption. X gets the public one. Facebook ignores captions.
    const text=name==='WhatsApp'?linkText():name==='X'?publicText()+' '+SITE:'',full=text?{files:[f],text}:{files:[f],title:''};

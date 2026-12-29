@@ -2,8 +2,8 @@
 // windows that switch on and off. It shares the show's drawing code and rests in hidden tabs.
 const LIFE=(()=>{
 const GUESTS=['Mom','Priya','Dad','Coach','Didi','Sam','Maa','Rahul'];
-let run=0,loop=0;const size=[0,0];
-function stop(){run++;cancelAnimationFrame(loop)}
+let run=0,loop=0,poke=null;const size=[0,0];
+function stop(){run++;poke=null;cancelAnimationFrame(loop)}
 function start(step){
  stop();if(reduce.matches||step==='show')return;
  const G=glStart();if(!G)return;
@@ -21,12 +21,12 @@ function live(G,gl,step,mine){
  const wins=buffer(),glows=buffer(),far=buffer(),word=buffer(),wordHalo=buffer();let halo=null,town=null;
  if(!lit){const q=[];cityLamps.forEach(p=>{const y=ground+low+p.y;if(p.x>0&&p.x<w&&y<h-20)q.push(...quad(p.x,y,p.w*.5+11,p.h*.5+11,[r()*6.283,.1+r()*.22,0,0]))});load(wins,q,8);town=texture($('cityLit'))}
  // small fireworks far behind the houses
- let shells=[],next=.7,t=0;
- function shell(big,x,y){
-  const cols=big?big.map(rgb):[0,1].map(()=>rgb(colorSet[Math.floor(r()*6)])),rad=big?Math.min(150,w*.3):(lit?26:36)+r()*(lit?22:46),birth=t+.02,a=[];
-  x=x??w*(r()<.5?.04+r()*.3:.66+r()*.3);y=y??ground+low-K*(lit?250:270)-r()*(lit?34:90);const m=big?70:44,tails=big?12:8;
-  for(let i=0;i<m;i++){const z=1-2*(i+.5)/m,o=i*2.39996,f=Math.sqrt(1-z*z),v=rad*(.92+r()*.16);for(let j=0;j<tails;j++){const u=j/tails;a.push(x,y,Math.sin(o)*f*v,z*v,birth,u*.3,1.5+r()*.5,big?26:12,Math.pow(1-u,1.3)*(j?.7:1)*(big?.8:lit?.6:.75),.6,big?h:ground+low-150*K,0,(big?8:5)*(j?.6:1),r()*50,0,0,...cols[i%2])}}
-  shells.push({birth,a,g:quad(x,y,rad*2,rad*2,[...cols[0].map(c=>c*(big?.3:.26)),birth],0)});shells=shells.filter(s=>t-s.birth<2.3);
+ let shells=[],next=.7,t=0,poked=-9;
+ function shell(big,x,y,poke){
+  const cols=big?big.map(rgb):[0,1].map(()=>rgb(colorSet[Math.floor(r()*6)])),rad=poke?Math.min(170,w*.3)*(.75+r()*.4):big?Math.min(150,w*.3):(lit?26:36)+r()*(lit?22:46),birth=t+.02,a=[];
+  x=x??w*(r()<.5?.04+r()*.3:.66+r()*.3);y=y??ground+low-K*(lit?250:270)-r()*(lit?34:90);const m=poke?96:big?70:44,tails=poke?16:big?12:8;
+  for(let i=0;i<m;i++){const z=1-2*(i+.5)/m,o=i*2.39996,f=Math.sqrt(1-z*z),v=rad*(.92+r()*.16);for(let j=0;j<tails;j++){const u=j/tails;a.push(x,y,Math.sin(o)*f*v,z*v,birth,u*.3,(poke?1.9:1.5)+r()*.5,big?30:12,Math.pow(1-u,1.3)*(j?.7:1)*(big?.8:lit?.6:.75),.6,big?h:ground+low-150*K,0,(poke?11:big?8:5)*(j?.6:1),r()*50,0,0,...cols[i%2])}}
+  shells.push({birth,a,g:quad(x,y,rad*2,rad*2,[...cols[0].map(c=>c*(big?.3:.26)),birth],0)});shells=shells.filter(s=>t-s.birth<2.4).slice(-9);
   load(far,shells.flatMap(s=>s.a),19);load(glows,shells.flatMap(s=>s.g),8)
  }
  // the name being typed, or a guest name while the box is empty
@@ -48,7 +48,7 @@ function live(G,gl,step,mine){
  function draw(now){
   if(mine!==run){done();return}
   loop=requestAnimationFrame(draw);zero=zero||now;
-  if(!slot&&(skip=!skip))return; // half the frames are plenty for the quiet screens
+  if(!slot&&t-poked>2.6&&(skip=!skip))return; // half the frames are plenty for the quiet screens
   t=(now-zero)/1000;
   if(slot){
    const v=tidy($('to').value);
@@ -65,11 +65,12 @@ function live(G,gl,step,mine){
   gl.useProgram(G.points.p);gl.uniform1f(G.points.u.u_t,t);gl.uniform1f(G.points.u.u_px,ratio);gl.uniform1f(G.points.u.u_k,K);
   for(const o of [far,word])if(o.n){bind(G.points,o.b,P);gl.drawArrays(gl.POINTS,0,o.n)}
  }
- loop=requestAnimationFrame(draw)
+ loop=requestAnimationFrame(draw);
+ poke=(x,y)=>{poked=t;const a=colorSet.slice(),i=Math.floor(r()*5);shell([a[i],a[(i+1+Math.floor(r()*3))%5]],x,y,true)}
 }
 // Stars that twinkle and a shooting star now and then, moved by the browser itself
 function stars(){
  const box=$('twinkle');box.replaceChildren(...Array.from({length:16},(_,i)=>{const s=document.createElement('i');s.style.left=(4+(i*61.8)%93)+'%';s.style.top=(3+(i*37.3)%46)+'%';s.style.animationDelay=(-i*.73)+'s';s.style.animationDuration=(2.6+i%5*.7)+'s';return s}))
 }
-return {start,stop,stars,size}
+return {start,stop,stars,size,tap:(x,y)=>poke?(poke(x,y),true):false}
 })();
