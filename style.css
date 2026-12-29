@@ -552,7 +552,9 @@ h1 em,.salute,.wish,#miniName{font-style:normal}
 @media(max-height:610px){#who p.hint{display:none}#who #copy{padding-top:52px}}
 #opening h1 em,#why h1 em{display:inline-block;max-width:100%}
 
-.forwho{display:block;min-height:36px;margin:2px 0 0 auto;padding:4px 2px;font-size:14px;font-weight:500;color:var(--name);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:#ffce8080;border-radius:6px}
+.labelRow{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:var(--xs)}
+.labelRow label{margin:0}
+.forwho{flex:none;min-height:44px;margin:-14px 0 -12px;padding:0 1px;font-size:15px;line-height:1.5;font-weight:500;color:var(--name);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:#ffce8080;border-radius:6px}
 .quick{grid-template-columns:repeat(5,minmax(0,1fr))}
 #end #actions .another{grid-column:1/-1;justify-self:center;width:auto;min-height:46px;padding:8px 20px 8px 15px;display:flex;align-items:center;gap:7px;font-size:15.5px;color:var(--name);box-shadow:inset 0 0 0 1.5px #ffc14d80;background:#0c1726b3}
 .another svg{width:20px;height:20px}.another:active{background:var(--disabled)}

@@ -63,10 +63,10 @@ function langPicker(){
  box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('menu/'+data.lang);openStep(body.id)};
  $('top').firstChild.replaceWith(box)
 }
-// One person, or a whole group: a small line under the box switches between them.
+// One person, or a whole group: a small switch across from the label changes between them.
 // A group starts as "Everyone". The box stays empty, so typing a name simply replaces it.
 function forWho(){
- const input=$('to'),label=copy.querySelector('label[for=to]'),b=document.createElement('button');b.type='button';b.className='forwho';input.closest('.entry').append(b);
+ const input=$('to'),label=copy.querySelector('label[for=to]'),b=document.createElement('button');b.type='button';b.className='forwho';const row=document.createElement('div');row.className='labelRow';label.before(row);row.append(label,b);
  const show=()=>{label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'everyone':'typeName');b.textContent=tr(many()?'toOne':'toGroup')};
  if(many()&&WORDS.everyone.includes(input.value))input.value='';
  b.onclick=()=>{data.group=many()?'0':'1';
