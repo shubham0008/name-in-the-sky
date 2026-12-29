@@ -518,3 +518,6 @@ h1 em,.salute,.wish,#miniName{font-style:normal}
 #end #actions .madeby{font-size:11.5px;padding:4px 12px;min-height:28px}
 #end #status{bottom:236px}
 @media(min-width:760px){#end #status{bottom:150px}}
+/* Stickers sit in front of the lit windows and sparks */
+#props{z-index:0}
+#show #props{z-index:2}
