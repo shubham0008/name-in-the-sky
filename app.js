@@ -75,8 +75,8 @@ function forWho(){
   if(WORDS.everyone.includes(input.value))input.value='';show()};show()
 }
 // Counts visits and choices, never names or anything people write themselves. Cookie-free.
-// Off until COUNTER holds a GoatCounter code. Open the site once with ?skip-me to leave your own visits out.
-const COUNTER='';
+// Numbers are at skynames.goatcounter.com. Empty COUNTER to switch it off. Open the site once with ?skip-me to leave your own visits out.
+const COUNTER='skynames';
 const waiting=[];let counting=false;
 function skipMe(){try{if(/[?&]skip-me\b/.test(location.search))localStorage.setItem('skip-me','1');return localStorage.getItem('skip-me')==='1'}catch{return false}}
 function count(name,visit){
