@@ -60,22 +60,36 @@ function tile(){
 function langPicker(){
  const box=document.createElement('label');box.className='langs';
  box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg><select aria-label="Language">'+LANGS.map(([v,n])=>'<option value="'+v+'" lang="'+v+'"'+(v===data.lang?' selected':'')+'>'+n+'</option>').join('')+'</select>';
- box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('language-'+data.lang);openStep(body.id)};
+ box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('menu/'+data.lang);openStep(body.id)};
  $('top').firstChild.replaceWith(box)
 }
-// One person, or a whole group
+// One person, or a whole group: a small line under the box switches between them.
+// A group starts as "Everyone". The box stays empty, so typing a name simply replaces it.
 function forWho(){
- const input=$('to'),label=copy.querySelector('label[for=to]'),row=document.createElement('div');row.className='forwho';row.setAttribute('role','group');label.className='hush';label.after(row);
- const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',b.value===data.group);label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'groupHint':'typeName')};
- for(const [v,key] of [['0','one'],['1','many']]){const b=document.createElement('button');b.type='button';b.value=v;b.textContent=tr(key);b.onclick=()=>{data.group=v;show()};row.append(b)}
- show()
+ const input=$('to'),label=copy.querySelector('label[for=to]'),b=document.createElement('button');b.type='button';b.className='forwho';input.closest('.entry').append(b);
+ const show=()=>{label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'everyone':'typeName');b.textContent=tr(many()?'toOne':'toGroup')};
+ if(many()&&WORDS.everyone.includes(input.value))input.value='';
+ b.onclick=()=>{data.group=many()?'0':'1';
+  // a group note starts with the friends group on the terrace, unless someone already chose who sits there
+  const who=choices(data).pair;if(many()&&who==='friends')data.pair='gang';else if(!many()&&who==='gang')data.pair='friends';applyTheme();tile();
+  if(WORDS.everyone.includes(input.value))input.value='';show()};show()
 }
-// Counts visits and taps, never names or words. Cookie-free. Off until COUNTER holds a GoatCounter code.
+// Counts visits and choices, never names or anything people write themselves. Cookie-free.
+// Off until COUNTER holds a GoatCounter code. Open the site once with ?skip-me to leave your own visits out.
 const COUNTER='';
+const waiting=[];let counting=false;
+function skipMe(){try{if(/[?&]skip-me\b/.test(location.search))localStorage.setItem('skip-me','1');return localStorage.getItem('skip-me')==='1'}catch{return false}}
 function count(name,visit){
- if(!COUNTER||location.hostname!=='skynames.in')return;
- const q=new URLSearchParams({p:visit?name:'tap-'+name,s:[screen.width,screen.height,devicePixelRatio||1].join(),rnd:Math.random().toString(36).slice(2)});if(visit)q.set('r',document.referrer);else q.set('e','true');
- new Image().src='https://'+COUNTER+'.goatcounter.com/count?'+q
+ if(!COUNTER||location.hostname!=='skynames.in'||skipMe())return;
+ const q=new URLSearchParams({p:name,s:[screen.width,screen.height,devicePixelRatio||1].join(),rnd:Math.random().toString(36).slice(2)});if(visit)q.set('r',document.referrer);else q.set('e','true');
+ waiting.push('https://'+COUNTER+'.goatcounter.com/count?'+q);if(!counting)sendNext()
+}
+// A few a second at most, because the free service turns away faster bursts
+function sendNext(){const next=waiting.shift();counting=!!next;if(next){new Image().src=next;setTimeout(sendNext,320)}}
+function countChoices(){
+ const line=BOOK.find(x=>x[2]===data.message),c=choices(data);
+ count('made/'+(many()?'group':'person'));count(line?'line/'+line[0]+'/'+line[1]+'/'+line[2].slice(0,60):'line/own words');
+ count('language/'+c.lang);count('city/'+c.city);count('people/'+c.pair);count('colour/'+c.colour);for(const x of c.extras)count('sticker/'+x)
 }
 function toast(t){clearTimeout(timer);$('status').textContent=t;timer=setTimeout(()=>$('status').textContent='',3600)}
 function btn(parent,label,fn,style='primary'){
@@ -145,15 +159,15 @@ function openStep(step,opts={}){
  applyTheme();tile();const to=escapeText(data.to.trim()),from=escapeText(data.from.trim());
  if(step==='who'){
   copy.innerHTML='<div id="skyName" aria-hidden="true"></div><h1>'+tr('title')+'</h1><p class="hint">'+tr('hint')+'</p><p class="count" id="count">'+(opts.count||countdown())+'</p>'+field('to',tr('theirName'),tr('typeName'));
-  langPicker();forWho();
-  btn(actions,tr('next'),()=>{sync();if(valid('to',tr('needName')))openStep('why')});
+  langPicker();
+  btn(actions,tr('next'),()=>{if(many()&&!$('to').value.trim())$('to').value=tr('everyone');sync();if(valid('to',tr('needName')))openStep('why')});
   madeBy()
  }else if(step==='why'){
   $('top').innerHTML='';const back=btn($('top'),tr('back'),()=>{sync();openStep('who')},'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');
   copy.innerHTML='<h1>'+tr(many()?'didMany':'did',{n:'<em dir="auto">'+to+'</em>'})+'</h1>'+field('message',tr('message'),tr('messageHint'))+field('from',tr('yourName'),tr('yourNameHint'))+'<p class="note">'+tr('note')+'</p>';
   personaliseButton();audioButton(true);ideas();mixAhead();
   btn(actions,tr('put'),()=>{sync();if(!valid('message',tr('needWords'))||!valid('from',tr('needName')))return;
-   for(let i of ['to','from','message'])data[i]=tidy(data[i]);data.date=dateStamp();role='maker';count('made'+(many()?'-group':''));openStep('show')})
+   for(let i of ['to','from','message'])data[i]=tidy(data[i]);data.date=dateStamp();role='maker';countChoices();openStep('show')})
  }else if(step==='opening'){
   fontsReady();audioButton(true);mixAhead();langPicker();copy.innerHTML='<h1>'+tr('look',{n:'<em dir="auto">'+to+',</em>'})+'</h1><p class="hint">'+tr(many()?'tellMany':'tell',{f:'<bdi>'+from+'</bdi>'})+'</p>';
   btn(actions,tr('lookButton'),()=>{count('looked-up');openStep('show')})
@@ -200,6 +214,7 @@ function openStep(step,opts={}){
   el.addEventListener('input',update);el.addEventListener('compositionend',update);update();
   el.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&el.id!=='message'){e.preventDefault();actions.firstChild.click()}}
  });
+ if(step==='who')forWho();
  LIFE.start(step);fitWords();fontsReady().then(()=>{if(episode===current)fitWords()});
  fitShelf();
  if(!settle)window.scrollTo(0,0);
@@ -243,7 +258,7 @@ const personText=()=>wish(data)+', '+data.to+'! '+WORDS[many()?'inviteMany':'inv
 const publicText=()=>role==='recipient'?'Someone put my name in the sky this New Year. Whose name would you put up?':'I put a name in the sky for someone who made my year better. Whose name would you put up?';
 function openTab(url){window.open(url,'_blank','noopener')}
 function whatsapp(text){
- count('share-whatsapp');
+ count('share/whatsapp');
  const t=encodeURIComponent(text);
  if(!onPhone()){openTab('https://web.whatsapp.com/send?text='+t);return}
  // Straight into the app. If it is not installed, WhatsApp's own page explains what to do.
@@ -265,23 +280,30 @@ let storyFile=null,storyPng=null; // made while the end screen settles, so Insta
 const isApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 function prepareStory(){storyFile=storyFile||asFile(onPhone()?1920:1350,'sky').then(f=>{asPng(f).then(b=>storyPng=b).catch(()=>{});return f});storyFile.catch(()=>storyFile=null);return storyFile}
 async function instagram(file){
- count('share-instagram');
- if(!onPhone()){openTab('https://www.instagram.com/');file=await(file||prepareStory());const ok=storyPng&&await copyPicture(storyPng);if(!ok)saveFile(file);toast(ok?'Picture copied. Paste it into a new Instagram post with '+pasteKeys+'.':'Picture saved. Add it to your Instagram post.');return}
- // Phones: put the picture where Instagram can find it, then open the Story camera itself
- file=await(file||prepareStory());
- if(isApple()){
-  const ok=storyPng&&await copyPicture(storyPng);
-  toast(ok?'Picture copied. In your Story, tap Aa, then paste.':'Opening Instagram.');
-  leaveTo('instagram://story-camera')
- }else{
-  saveFile(file);toast('Picture saved. Pick it from your gallery.');
-  setTimeout(()=>{location.href='intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent('https://www.instagram.com/')+';end'},700)
+ count('share/instagram');tapHint=true;
+ if(!file&&!storyFile)prepareStory();
+ file=await(file||storyFile);
+ // The phone's share menu is the only way a website can give Instagram a picture
+ if(onPhone()&&navigator.canShare?.({files:[file]})){
+  toast(tr('pickInsta'));
+  try{await navigator.share({files:[file],title:''});return}catch(e){if(e.name==='AbortError')return}
  }
+ instagramCard(file)
+}
+// Computers, and browsers inside other apps: show the picture with everything needed next to it
+function instagramCard(file){
+ dialog('Post it on Instagram');modal.classList.add('insta');
+ const im=document.createElement('img');im.alt='Your picture';im.src=URL.createObjectURL(file);modal.append(im);
+ const how=document.createElement('p'),phone=onPhone();how.textContent=phone?'Save the picture, then open Instagram and pick it from your gallery.':'Save or copy the picture, then add it to a new post or Story.';modal.append(how);
+ btn(modal,'Save picture',()=>{saveFile(file);toast('Picture saved.')});
+ if(!phone)btn(modal,'Copy picture',async()=>{const png=storyPng||await asPng(file);toast(await copyPicture(png)?'Picture copied. Paste it with '+pasteKeys+'.':'Copying is blocked here. Use Save picture.')},'secondary');
+ btn(modal,'Open Instagram',()=>{if(!phone)openTab('https://www.instagram.com/');else if(isApple())leaveTo('instagram://story-camera');else location.href='intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent('https://www.instagram.com/')+';end'},'secondary');
+ btn(modal,'Close',()=>modal.close(),'link')
 }
 function leaveTo(app){const t=setTimeout(()=>{if(!document.hidden)location.href='https://www.instagram.com/'},2200);document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});location.href=app}
-const facebook=()=>{count('share-facebook');openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE))};
+const facebook=()=>{count('share/facebook');openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE))};
 // A note for a whole group is meant to be passed around, so its own link goes into the post
-const postX=()=>{count('share-x');openTab('https://x.com/intent/post?text='+encodeURIComponent(many()?personText():publicText())+'&url='+encodeURIComponent(many()?personLink():SITE))};
+const postX=()=>{count('share/x');openTab('https://x.com/intent/post?text='+encodeURIComponent(many()?personText():publicText())+'&url='+encodeURIComponent(many()?personLink():SITE))};
 const ICON={
  Instagram:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".7"/>',
  WhatsApp:'<path d="M4 20l1.3-4A8 8 0 1 1 8.3 19z"/><path d="M9 8.6c0 3.4 3 6.4 6.4 6.4l1-1.7-2.1-1.1-1 .9c-1-.4-1.9-1.3-2.3-2.3l.9-1L10.8 7.7z"/>',
@@ -304,11 +326,15 @@ function endActions(){
  const social=[['Instagram',()=>instagram()],['Facebook',facebook],['X',postX]];
  if(role==='recipient'){
   btn(actions,tr('sendBack',{n:data.from}),()=>{count('reply');data={to:data.from,from:many()?'':data.to,message:'',...choices(data),group:'0'};role='maker';openStep('why')});
-  quickRow([['WhatsApp',()=>whatsapp(many()?personText()+' '+personLink():publicText()+' '+SITE)],...social,['Picture',keep],['New',()=>{data={to:'',message:'',from:many()?'':data.to,lang:data.lang,group:'0'};role='maker';openStep('who')}]])
+  quickRow([['WhatsApp',()=>whatsapp(many()?personText()+' '+personLink():publicText()+' '+SITE)],...social,['Picture',keep]])
  }else{
   const b=btn(actions,many()?tr('sendMany'):tr('send',{n:data.to}),()=>whatsapp(personText()+' '+personLink()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
-  quickRow([['Copy link',()=>{count('share-copy');copyText(personText()+' '+personLink(),tr('copied'))}],...social,['Picture',keep],['Change',()=>openStep('why')]])
+  quickRow([['Copy link',()=>{count('share/copy link');copyText(personText()+' '+personLink(),tr('copied'))}],...social,['Picture',keep]]
+  );
+  const back=btn($('top'),tr('Change'),()=>openStep('why'),'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');$('top').prepend(back);$('top').querySelector(':scope>span')?.remove()
  }
+ // Same look and words, ready for the next name. Someone who received one starts with an empty note.
+ const again=btn(actions,tr('another'),()=>{count('another');const mine=role==='recipient';const look=choices(data);if(many()&&look.pair==='gang')look.pair='friends';data={...look,to:'',message:mine||many()?'':data.message,from:mine?(many()?'':data.to):data.from,group:'0'};role='maker';openStep('who')},'another');again.insertAdjacentHTML('afterbegin',svgIcon('New'));
  madeBy();
  if(!tapHint&&!reduce.matches)setTimeout(()=>{if(episode===mine&&!tapHint&&!modal.open){tapHint=true;toast(tr('tapSky'))}},2600)
 }
@@ -581,11 +607,11 @@ function openPersonalise(){
  document.fonts.ready.then(()=>{if(pane.isConnected&&modal.open)refresh()})
 }
 
-const TABS=['Friend','Funny','Family','Work','Love','Group'];let lineTab='Friend';
+const TABS=['Friend','Trending','Funny','Family','Work','Love','Group'];let lineTab='Friend';
 function ideas(){
  const box=document.createElement('div'),area=$('message');box.className='ideas';
  box.innerHTML='<p class="ideasTitle" id="ideasTitle">'+tr('tapLine')+'</p><div class="tabs" role="group" aria-label="Who is it for?"></div><div class="cards" role="group" aria-labelledby="ideasTitle"></div>';
- const tabs=box.children[1],cards=box.children[2],lang=LANGS[langIndex(data)][0],order=many()?['Group',...TABS.slice(0,5)]:TABS;let own='';if(many()&&lineTab==='Friend')lineTab='Group';else if(!many()&&lineTab==='Group')lineTab='Friend';
+ const tabs=box.children[1],cards=box.children[2],lang=LANGS[langIndex(data)][0],order=many()?['Group',...TABS.slice(1,6),'Friend'].filter((x,i,all)=>x!=='Group'||!i):TABS;let own='';if(many()&&lineTab==='Friend')lineTab='Group';else if(!many()&&lineTab==='Group')lineTab='Friend';
  const mark=()=>{for(const b of cards.children)b.setAttribute('aria-pressed',b.textContent===area.value)};
  function fill(){
   tabs.replaceChildren(...order.map(name=>{const b=document.createElement('button');b.type='button';b.textContent=tr(name);b.setAttribute('aria-pressed',name===lineTab);b.onclick=()=>{lineTab=name;fill();cards.scrollLeft=0};return b}));
@@ -678,7 +704,7 @@ async function picture(height,style='sky'){
 }
 const APPS=['Instagram','WhatsApp','Facebook','X','Save'];ICON.More='<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11.500H5V20h14v-8.500h-1"/>';
 function keep(){
- count('picture');
+ count('share/picture');
  modal.className='editing sharing';
  const phone=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare,pick={style:'sky',size:1920};
  const pane=document.createElement('div');pane.className='editor';

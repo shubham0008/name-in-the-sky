@@ -51,7 +51,7 @@ function live(G,gl,step,mine){
   if(!slot&&t-poked>2.6&&(skip=!skip))return; // half the frames are plenty for the quiet screens
   t=(now-zero)/1000;
   if(slot){
-   const v=tidy($('to').value);
+   const v=tidy($('to').value)||(many()?tr('everyone'):'');
    if(v!==typed){typed=v;due=t+.16;swap=t+1.4}
    if(due&&t>due){due=0;if(typed!==shown)write(typed)}
    if(!typed&&t>swap&&slot.offsetHeight&&document.activeElement!==$('to')){swap=t+3.4;write(GUESTS[guest++%GUESTS.length]);const b=slot.getBoundingClientRect(),s=stage.getBoundingClientRect(),pal=theme({...data,to:shown}).palette;shell([pal[0],pal[3]],w/2,b.top-s.top+b.height*.46)}
