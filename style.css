@@ -495,3 +495,4 @@ body:not(#show) #sparks{z-index:-1}
 .madeby{margin-left:auto;width:auto;min-height:44px;padding:0 8px;font-size:14px;font-weight:500;color:var(--quiet);text-decoration:underline;text-decoration-color:#8396aa80;text-underline-offset:4px;border-radius:10px}
 dialog a.btn{display:block;text-decoration:none;padding:15px 18px}
 dialog a.primary{color:var(--ink)}
+@media(max-width:759px){.quick{width:calc(100% + 20px);margin-inline:-10px}.quick button{font-size:min(2.85vw,12px);letter-spacing:-.01em;white-space:nowrap}}
