@@ -191,12 +191,15 @@ const base64=t=>btoa(Array.from(new TextEncoder().encode(t),x=>String.fromCharCo
 const unbase64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0)));
 // Short on purpose: only the choices that differ from the usual ones travel in the link.
 // It starts with 1 and ends with 0, so a chat app never trims a dash or underscore off the end.
+const tiny=typeof TINY==='undefined'?null:TINY; // very old browsers use the longer kind of link
 function encoded(d){
+ const short=tiny&&tiny.pack({...d,...choices(d)});if(short)return short;
  const c=choices(d),opts=Object.entries(allowed).filter(([k,o])=>c[k]!==o[0][0]).map(([k])=>k+'='+c[k]);
  if(c.extras.length)opts.push('extras='+c.extras.join('.'));
  return '1'+base64([d.to,d.from,d.message,d.date,opts.join('&')].join('\n'))+'0'
 }
 function decoded(f){
+ if(f[0]==='2')return tiny&&tiny.unpack(f);
  if(f.startsWith('eyJ'))return JSON.parse(unbase64(f));
  if(!/^1.+0$/.test(f))return null;
  const [to,from,message,date,opts='']=unbase64(f.slice(1,-1)).split('\n'),o=Object.fromEntries(opts.split('&').map(x=>x.split('=')));
@@ -219,6 +222,11 @@ async function copyText(text,done){
   dialog('Copy the link');const el=document.createElement('input');el.className='field';el.value=text;el.readOnly=true;el.setAttribute('aria-label','Your link');modal.append(el);btn(modal,'Close',()=>modal.close(),'link');el.select()}
 }
 const asFile=(h,style)=>picture(h,style).then(c=>new Promise((yes,no)=>c.toBlob(b=>b?yes(new File([b],'happy-new-year-2027.jpg',{type:'image/jpeg'})):no(),'image/jpeg',.93)));
+// Computers: put the picture on the clipboard, so it can be pasted into the chat or post
+async function asPng(file){const im=await createImageBitmap(file),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(),'image/png'))}
+async function copyPicture(png){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);return true}catch{return false}}
+const pasteKeys=/Mac/.test(navigator.platform)?'⌘V':'Ctrl+V';
+const linkText=()=>role==='recipient'?publicText()+' '+SITE:personText()+' '+personLink();
 function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let storyFile=null; // made while the end screen settles, so the share menu can open at the first tap
 async function instagram(file){
@@ -265,6 +273,7 @@ function endActions(){
  }
 }
 function madeBy(){
+ if(MAKER.support){const t=document.createElement('a');t.className='chai';t.href=MAKER.support;t.target='_blank';t.rel='noopener';t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h11v5.500a4.500 4.500 0 0 1-4.500 4.500h-2A4.500 4.500 0 0 1 5 15.500zM16 11.500h1.500a2.250 2.250 0 0 1 0 4.500H16M8.500 3.500c-.8 1 .8 1.800 0 3M12.500 3.500c-.8 1 .8 1.800 0 3"/></svg><span>Buy me a chai</span>';$('top').firstChild.replaceWith(t)}
  const b=btn($('top'),'Made by Shubham',()=>{
   dialog('Hi, I’m Shubham');
   modal.insertAdjacentHTML('beforeend','<p>I made this for New Year 2027, for everyone who means to say thank you and never gets around to it.</p>');
@@ -404,7 +413,12 @@ function runSky(fixed,token){
 reduce.addEventListener('change',()=>{if(!reduce.matches)return;if(body.id==='show')openStep('words');else document.getAnimations().forEach(a=>a.finish())});
 let lastWidth=innerWidth;
 window.addEventListener('resize',()=>{if(innerWidth===lastWidth&&matchMedia('(pointer:coarse)').matches)return;lastWidth=innerWidth;fitHeight();fitWords();fitShelf();if(body.id==='show')openStep('words');else tile()});
-
+// The moving sky is drawn for one exact size. Whenever the page changes size, draw it again.
+let redraw;
+new ResizeObserver(()=>{
+ const [w,h]=LIFE.size;if(!w||body.id==='show'||(w===stage.clientWidth&&h===stage.clientHeight))return;
+ LIFE.stop();canvas.hidden=true;clearTimeout(redraw);redraw=setTimeout(()=>{if(body.id!=='show')LIFE.start(body.id)},140)
+}).observe(stage);
 // Only these fixed choices can be resolved from a shared URL.
 const pairs=[['friends','Friends'],['family','Parent and child'],['couple','Older couple']];
 const sparks=[
@@ -636,23 +650,30 @@ function keep(){
  const apps=document.createElement('div');apps.className='apps';
  for(const name of APPS){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+name+'</span>';b.onclick=()=>send(name);apps.append(b)}
  pane.append(apps);
- const tip=document.createElement('p');tip.className='tip';tip.textContent=phone?'Your phone’s share menu opens with the picture. Pick the app there.':'The picture is saved to your computer, then the site opens so you can add it.';pane.append(tip);
- const made={};let file=null,turn=0;
+ const tip=document.createElement('p');tip.className='tip';tip.textContent=phone?'Your phone’s share menu opens. Pick the app there, and the link goes with the picture.':'The site opens with your link ready. Then paste the picture.';pane.append(tip);
+ const made={};let file=null,png=null,turn=0;
  async function draw(){
-  const id=pick.style+pick.size,mine=++turn;file=null;for(const b of apps.children)b.disabled=true;
+  const id=pick.style+pick.size,mine=++turn;file=png=null;for(const b of apps.children)b.disabled=true;
   try{
    const f=await(made[id]=made[id]||asFile(pick.size,pick.style));
    if(mine!==turn||!pane.isConnected)return;
-   file=f;const img=$('shot'),old=img.src;img.src=URL.createObjectURL(f);if(old)URL.revokeObjectURL(old);img.className=pick.size===1920?'tall':'';for(const b of apps.children)b.disabled=false
+   file=f;if(!phone)asPng(f).then(b=>{if(mine===turn)png=b}).catch(()=>{});const img=$('shot'),old=img.src;img.src=URL.createObjectURL(f);if(old)URL.revokeObjectURL(old);img.className=pick.size===1920?'tall':'';for(const b of apps.children)b.disabled=false
   }catch{delete made[id];toast('Couldn’t make this picture. Please try again.')}
  }
  async function send(name){
   if(!file)return;const f=file;
   if(name==='Save'){saveFile(f);modal.close();toast('Picture saved.');return}
   if(name==='Instagram'){modal.close();instagram(f);return}
-  if(phone&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:''});return}catch(e){if(e.name==='AbortError')return}}
-  if(name==='WhatsApp')openTab('https://web.whatsapp.com/');else if(name==='Facebook')facebook();else postX();
-  saveFile(f);modal.close();toast('Picture saved. Add it to your '+name+(name==='WhatsApp'?' chat.':' post.'))
+  if(phone){
+   // WhatsApp gets the personal link as the caption. X gets the public one. Facebook ignores captions.
+   const text=name==='WhatsApp'?linkText():name==='X'?publicText()+' '+SITE:'',full=text?{files:[f],text}:{files:[f],title:''};
+   const pack=navigator.canShare(full)?full:{files:[f],title:''};
+   if(navigator.canShare(pack)){try{await navigator.share(pack);return}catch(e){if(e.name==='AbortError')return}}
+  }
+  if(name==='Facebook'){facebook();saveFile(f);modal.close();toast('Your post has the site link. The picture is saved, if you want to add it.');return}
+  const copied=png&&await copyPicture(png);
+  if(name==='WhatsApp')openTab('https://web.whatsapp.com/send?text='+encodeURIComponent(linkText()));else postX();
+  if(!copied)saveFile(f);modal.close();toast(copied?'Picture copied. Paste it there with '+pasteKeys+'. The link is already in the text.':'Picture saved. Add it to your '+(name==='X'?'post':'chat')+'. The link is already in the text.')
  }
  body.classList.add('locked');modal.showModal();modal.scrollTop=0;draw()
 }

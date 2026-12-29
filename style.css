@@ -496,3 +496,10 @@ body:not(#show) #sparks{z-index:-1}
 dialog a.btn{display:block;text-decoration:none;padding:15px 18px}
 dialog a.primary{color:var(--ink)}
 @media(max-width:759px){.quick{width:calc(100% + 20px);margin-inline:-10px}.quick button{font-size:min(2.85vw,12px);letter-spacing:-.01em;white-space:nowrap}}
+
+.chai{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid #ffc14d8c;background:#0a1d36b3;color:var(--name);font-size:14px;font-weight:550;text-decoration:none}
+.chai svg{width:20px;height:20px}
+.chai:active{background:var(--disabled)}
+@media(hover:hover){.chai:hover{background:#1d3041}}
+#who #copy{padding-top:58px}
+.quick{max-width:none!important}@media(min-width:480px) and (max-width:759px){.quick button{font-size:12px}}

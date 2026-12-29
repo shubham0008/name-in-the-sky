@@ -2,17 +2,17 @@
 // windows that switch on and off. It shares the show's drawing code and rests in hidden tabs.
 const LIFE=(()=>{
 const GUESTS=['Mom','Priya','Dad','Coach','Didi','Sam','Maa','Rahul'];
-let run=0,loop=0;
+let run=0,loop=0;const size=[0,0];
 function stop(){run++;cancelAnimationFrame(loop)}
 function start(step){
  stop();if(reduce.matches||step==='show')return;
  const G=glStart();if(!G)return;
- const mine=run,gl=G.gl;canvas.hidden=false;
+ const mine=run,gl=G.gl;size[0]=size[1]=0;
  Promise.all([fontsReady(),tile()]).then(()=>{if(mine===run)live(G,gl,step,mine)})
 }
 function live(G,gl,step,mine){
  const w=stage.clientWidth,h=stage.clientHeight,ratio=Math.min(2,devicePixelRatio||1,Math.sqrt(4e6/(w*h))),B=SHOW.burst,extra=parseFloat(stage.style.getPropertyValue('--extra'))||0,ground=h-extra;
- canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height);
+ size[0]=w;size[1]=h;canvas.hidden=false;canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height);
  const lit=['words','end'].includes(step),low=step==='why'?84*K:0,r=Math.random;
  const buffer=()=>({b:gl.createBuffer(),n:0}),load=(o,a,size)=>{gl.bindBuffer(gl.ARRAY_BUFFER,o.b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);o.n=a.length/size};
  const texture=src=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t};
@@ -71,5 +71,5 @@ function live(G,gl,step,mine){
 function stars(){
  const box=$('twinkle');box.replaceChildren(...Array.from({length:16},(_,i)=>{const s=document.createElement('i');s.style.left=(4+(i*61.8)%93)+'%';s.style.top=(3+(i*37.3)%46)+'%';s.style.animationDelay=(-i*.73)+'s';s.style.animationDuration=(2.6+i%5*.7)+'s';return s}))
 }
-return {start,stop,stars}
+return {start,stop,stars,size}
 })();
