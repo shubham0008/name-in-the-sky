@@ -185,7 +185,7 @@ function openStep(step,opts={}){
 function dialog(title){modal.className='';modal.replaceChildren();const h=document.createElement('h2');h.id='dialogTitle';h.textContent=title;modal.append(h);modal.showModal()}
 // ---- Sharing. The personal link goes only to the person. Public posts get the plain site address.
 const SITE='https://skynames.in/',SITE_NAME='skynames.in';
-const MAKER={linkedin:'https://www.linkedin.com/in/shubham0008',support:''}; // put a tip link in support to show the second button
+const MAKER={linkedin:'https://www.linkedin.com/in/shubham0008',support:'https://buymeacoffee.com/shubham_sharma'}; // clear support to hide the tip button
 const onPhone=()=>matchMedia('(pointer:coarse)').matches;
 const base64=t=>btoa(Array.from(new TextEncoder().encode(t),x=>String.fromCharCode(x)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const unbase64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0)));
