@@ -63,16 +63,24 @@ function langPicker(){
  box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('menu/'+data.lang);openStep(body.id)};
  $('top').firstChild.replaceWith(box)
 }
-// One person, or a whole group: a small switch across from the label changes between them.
+// One person, or a whole group: two buttons in one capsule, centred over the box.
 // A group starts as "Everyone". The box stays empty, so typing a name simply replaces it.
+const FACE=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#0b1a2e" stroke-width="1"/><circle cx="'+(x-r*.36)+'" cy="'+(y-r*.18)+'" r="'+r*.15+'" fill="#3a2205"/><circle cx="'+(x+r*.36)+'" cy="'+(y-r*.18)+'" r="'+r*.15+'" fill="#3a2205"/><path d="M'+(x-r*.46)+' '+(y+r*.2)+'Q'+x+' '+(y+r*.78)+' '+(x+r*.46)+' '+(y+r*.2)+'" fill="none" stroke="#3a2205" stroke-width="'+r*.17+'" stroke-linecap="round"/>';
+const FACES={0:'<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">'+FACE(11,11,9.5,'#ffce60')+'</svg>',1:'<svg viewBox="0 0 38 22" width="38" height="22" aria-hidden="true">'+FACE(8.500,12.500,7.500,'#ffa978')+FACE(29.500,12.500,7.500,'#8ed0ff')+FACE(19,10.500,9,'#ffce60')+'</svg>'};
 function forWho(){
- const input=$('to'),label=copy.querySelector('label[for=to]'),b=document.createElement('button');b.type='button';b.className='forwho';const row=document.createElement('div');row.className='labelRow';label.before(row);row.append(label,b);
- const show=()=>{label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'everyone':'typeName');b.textContent=tr(many()?'toOne':'toGroup')};
+ const input=$('to'),label=copy.querySelector('label[for=to]'),row=document.createElement('div');row.className='forwho';row.setAttribute('role','group');row.setAttribute('aria-label','Who is it for?');label.className='hush';label.before(row);
+ const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',b.value===data.group);label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'everyone':'typeName')};
  if(many()&&WORDS.everyone.includes(input.value))input.value='';
- b.onclick=()=>{data.group=many()?'0':'1';
-  // a group note starts with the friends group on the terrace, unless someone already chose who sits there
-  const who=choices(data).pair;if(many()&&who==='friends')data.pair='gang';else if(!many()&&who==='gang')data.pair='friends';applyTheme();tile();
-  if(WORDS.everyone.includes(input.value))input.value='';show()};show()
+ for(const [v,key] of [['0','one'],['1','many']]){
+  const b=document.createElement('button');b.type='button';b.value=v;b.innerHTML=FACES[v]+'<span>'+tr(key)+'</span>';
+  b.onclick=()=>{
+   if(data.group===v)return;data.group=v;if(WORDS.everyone.includes(input.value))input.value='';show();
+   // a group gets friends on the terrace, one person gets the pair, unless someone already chose who sits there
+   const who=choices(data).pair,next=many()&&who==='friends'?'gang':!many()&&who==='gang'?'friends':who;
+   if(next!==who){data.pair=next;applyTheme();tile().then(()=>{if(body.id==='who')LIFE.start('who')})}
+  };row.append(b)
+ }
+ show()
 }
 // Counts visits and choices, never names or anything people write themselves. Cookie-free.
 // Numbers are at skynames.goatcounter.com. Empty COUNTER to switch it off. Open the site once with ?skip-me to leave your own visits out.
