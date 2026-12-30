@@ -3,7 +3,9 @@ const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let canvas=$('sparks');
 function startLang(){try{const s=localStorage.getItem('lang');if(LANGS.some(x=>x[0]===s))return s}catch{}const n=(navigator.language||'').slice(0,2);return LANGS.some(x=>x[0]===n)?n:'en'}
 let data={to:'',message:'',from:'',lang:startLang(),group:'0'},role='maker',sound=true,frame,episode=0,ac,delayId,timer,pinned=false;
-const segments=new Intl.Segmenter(undefined,{granularity:'grapheme'}),letters=t=>Array.from(segments.segment(t),x=>x.segment),len=t=>letters(t).length;
+// Counts letters the way people do: a letter with its vowel signs is one. Browsers without a segmenter use the pattern.
+const segments=window.Intl&&Intl.Segmenter?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+const letters=t=>segments?Array.from(segments.segment(t),x=>x.segment):t.match(/\P{M}(?:\p{M}|\u200d\P{M})*|\p{M}+/gu)||[],len=t=>letters(t).length;
 // Drops control and direction-override characters. Keeps the joiners Indian scripts need.
 const tidy=t=>t.replace(/[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
 const escapeText=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -11,6 +13,7 @@ const langIndex=d=>Math.max(0,LANGS.findIndex(x=>x[0]===d.lang));
 const langOf=d=>langIndex(d)||(/[\u0900-\u097F]/.test(d.to+d.message)?1:0); // older Hindi notes carry no language
 const fillIn=(t,v)=>t.replace(/\{(\w)\}/g,(_,x)=>v[x]??'');
 const tr=(key,v={})=>fillIn(WORDS[key][langIndex(data)],v);
+const nameOf=(kind,key)=>NAMES[kind][key][langIndex(data)];
 const wish=d=>WORDS.wish[langOf(d)],many=()=>data.group==='1';
 const colorSet=['#ff5c48','#ff9b46','#ffce60','#7ee28c','#62b0ff','#fff6e2'];
 const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s).replaceAll("'","%27");
@@ -59,7 +62,7 @@ function tile(){
 // Language menu, on the first page and when a link is opened
 function langPicker(){
  const box=document.createElement('label');box.className='langs';
- box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg><select aria-label="Language">'+LANGS.map(([v,n])=>'<option value="'+v+'" lang="'+v+'"'+(v===data.lang?' selected':'')+'>'+n+'</option>').join('')+'</select>';
+ box.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></svg><select aria-label="'+tr('language')+'">'+LANGS.map(([v,n])=>'<option value="'+v+'" lang="'+v+'"'+(v===data.lang?' selected':'')+'>'+n+'</option>').join('')+'</select>';
  box.lastChild.onchange=e=>{sync();data.lang=e.target.value;try{localStorage.setItem('lang',data.lang)}catch{}count('menu/'+data.lang);openStep(body.id)};
  $('top').firstChild.replaceWith(box)
 }
@@ -68,7 +71,7 @@ function langPicker(){
 const FACE=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="#0b1a2e" stroke-width="1"/><circle cx="'+(x-r*.36)+'" cy="'+(y-r*.18)+'" r="'+r*.15+'" fill="#3a2205"/><circle cx="'+(x+r*.36)+'" cy="'+(y-r*.18)+'" r="'+r*.15+'" fill="#3a2205"/><path d="M'+(x-r*.46)+' '+(y+r*.2)+'Q'+x+' '+(y+r*.78)+' '+(x+r*.46)+' '+(y+r*.2)+'" fill="none" stroke="#3a2205" stroke-width="'+r*.17+'" stroke-linecap="round"/>';
 const FACES={0:'<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">'+FACE(11,11,9.5,'#ffce60')+'</svg>',1:'<svg viewBox="0 0 38 22" width="38" height="22" aria-hidden="true">'+FACE(8.500,12.500,7.500,'#ffa978')+FACE(29.500,12.500,7.500,'#8ed0ff')+FACE(19,10.500,9,'#ffce60')+'</svg>'};
 function forWho(){
- const input=$('to'),label=copy.querySelector('label[for=to]'),row=document.createElement('div');row.className='forwho';row.setAttribute('role','group');row.setAttribute('aria-label','Who is it for?');label.className='hush';label.before(row);
+ const input=$('to'),label=copy.querySelector('label[for=to]'),row=document.createElement('div');row.className='forwho';row.setAttribute('role','group');row.setAttribute('aria-label',tr('whoFor'));label.className='hush';label.before(row);
  const show=()=>{for(const b of row.children)b.setAttribute('aria-pressed',b.value===data.group);label.textContent=tr(many()?'groupName':'theirName');input.placeholder=tr(many()?'everyone':'typeName')};
  if(many()&&WORDS.everyone.includes(input.value))input.value='';
  for(const [v,key] of [['0','one'],['1','many']]){
@@ -99,13 +102,16 @@ function countChoices(){
  count('made/'+(many()?'group':'person'));count(line?'line/'+line[0]+'/'+line[1]+'/'+line[2].slice(0,60):'line/own words');
  count('language/'+c.lang);count('city/'+c.city);count('people/'+c.pair);count('colour/'+c.colour);for(const x of c.extras)count('sticker/'+x)
 }
-function toast(t){clearTimeout(timer);$('status').textContent=t;timer=setTimeout(()=>$('status').textContent='',3600)}
+const status=$('status'); // sits inside an open panel, so a note is never hidden behind it
+function toast(t){clearTimeout(timer);(modal.open?modal:body).append(status);
+ // on the last screen it sits just above the wall, clear of the words
+ status.style.bottom=body.id==='end'&&!modal.open?Math.max(12,innerHeight-actions.getBoundingClientRect().top+6)+'px':'';status.textContent=t;timer=setTimeout(()=>status.textContent='',3600)}
 function btn(parent,label,fn,style='primary'){
  const b=document.createElement('button');b.className='btn '+style;b.textContent=label;b.onclick=fn;parent.append(b);return b
 }
 function audioButton(label){
- const el=btn($('top'),'',()=>{sound=!sound;update();if(sound){if(!wake()){sound=false;update();toast('Sound is unavailable on this device.');return}if(body.id==='show')playShow((performance.now()-showBegan)/1000);else sample()}else hush()},'icon'+(label?' pill':''));
- function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+tr(sound?'soundOn':'soundOff')+'</span>':'');el.setAttribute('aria-label','Sound');el.setAttribute('aria-pressed',sound);el.title=sound?'Turn sound off':'Turn sound on'}
+ const el=btn($('top'),'',()=>{sound=!sound;update();if(sound){if(!wake()){sound=false;update();toast(tr('noSound'));return}if(body.id==='show')playShow((performance.now()-showBegan)/1000);else sample()}else hush()},'icon'+(label?' pill':''));
+ function update(){el.innerHTML='<img alt="" src="'+uri(ART[sound?'on':'off'])+'">'+(label?'<span>'+tr(sound?'soundOn':'soundOff')+'</span>':'');el.setAttribute('aria-label',tr('sound'));el.setAttribute('aria-pressed',sound);el.title=tr(sound?'soundOn':'soundOff')}
  update()
 }
 let showBegan=0,playing=null;const tracks={};
@@ -130,7 +136,7 @@ function sync(){
 }
 function valid(id,msg){
  const el=$(id),error=$(id+'Error'),ok=el.value.trim().length>0&&len(el.value)<=(id==='message'?140:24);
- el.setAttribute('aria-invalid',!ok);error.hidden=ok;error.textContent=ok?'':el.value.trim()?'Please shorten this to '+(id==='message'?140:24)+' characters.':msg;
+ el.setAttribute('aria-invalid',!ok);error.hidden=ok;error.textContent=ok?'':el.value.trim()?tr('limit',{n:id==='message'?140:24}):msg;
  if(!ok)el.focus();return ok
 }
 function field(id,label,hint){
@@ -140,7 +146,7 @@ function field(id,label,hint){
 let K=1;
 function fitHeight(){
  const h=innerHeight;K=Math.max(.5,Math.min(1,h/760));const root=document.documentElement;
- root.style.setProperty('--k',K);root.classList.toggle('short',K<1);root.classList.toggle('flat',h<480)
+ root.style.setProperty('--k',K);root.classList.toggle('short',K<1);root.classList.toggle('flat',h<480&&innerWidth>h)
 }
 fitHeight();
 // Shrinks a heading until its longest word fits, so names never split in the middle
@@ -152,6 +158,7 @@ function fitWords(){
  el.style.overflowWrap=''
 }
 function fitShelf(){
+ if(body.classList.contains('typing'))return;
  stage.classList.toggle('shelf',actions.children.length>0);
  const d=actions.children.length?Math.max(0,actions.offsetHeight-96*K):0;stage.style.setProperty('--extra',d+'px')
 }
@@ -215,9 +222,9 @@ function openStep(step,opts={}){
  copy.querySelectorAll('input,textarea').forEach(el=>{
   el.value=data[el.id];const max=el.id==='message'?140:24;
   function update(e){if(e?.isComposing)return;
-   if(len(el.value)>max){el.value=letters(el.value).slice(0,max).join('');toast(max+' characters is the limit.')}
+   if(len(el.value)>max){el.value=letters(el.value).slice(0,max).join('');toast(tr('limit',{n:max}))}
    if(el.id==='message')$('meter').textContent=len(el.value)+' / 140';
-   if(el.hasAttribute('aria-invalid'))valid(el.id,'Please fill this in.')
+   if(el.hasAttribute('aria-invalid'))valid(el.id,tr(el.id==='message'?'needWords':'needName'))
   }
   el.addEventListener('input',update);el.addEventListener('compositionend',update);update();
   el.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&el.id!=='message'){e.preventDefault();actions.firstChild.click()}}
@@ -238,7 +245,13 @@ function openStep(step,opts={}){
  }
  if(!opts.still){copy.focus({preventScroll:true});copy.style.outline='none'}
 }
-function dialog(title){modal.className='';modal.replaceChildren();const h=document.createElement('h2');h.id='dialogTitle';h.textContent=title;modal.append(h);modal.showModal()}
+// While a panel is open the page behind it stays exactly where it was
+let heldAt=0;
+function showPanel(){
+ if(!body.classList.contains('locked')){heldAt=window.scrollY;body.style.top=-heldAt+'px';body.classList.add('locked');LIFE.stop()}
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+function dialog(title){modal.className='';modal.replaceChildren();const h=document.createElement('h2');h.id='dialogTitle';h.textContent=title;modal.append(h);showPanel()}
 // ---- Sharing. The personal link goes only to the person. Public posts get the plain site address.
 const SITE='https://skynames.in/',SITE_NAME='skynames.in';
 const MAKER={linkedin:'https://www.linkedin.com/in/shubham0008',support:'https://buymeacoffee.com/shubham_sharma'}; // clear support to hide the tip button
@@ -262,8 +275,9 @@ function decoded(f){
  return {to,from,message,date,...o,extras:(o.extras||'').split('.')}
 }
 const personLink=()=>SITE+'#'+encoded(data);
-const personText=()=>wish(data)+', '+data.to+'! '+WORDS[many()?'inviteMany':'invite'][langOf(data)];
-const publicText=()=>role==='recipient'?'Someone put my name in the sky this New Year. Whose name would you put up?':'I put a name in the sky for someone who made my year better. Whose name would you put up?';
+// Says nothing about who it is for or what it says. From 1 January the year has already turned.
+const personText=()=>WORDS[(Date.now()<new Date(2027,0,1)?'before':'after')+(many()?'Many':'')][langOf(data)];
+const publicText=()=>tr(role==='recipient'?'publicTheirs':'publicMine');
 function openTab(url){window.open(url,'_blank','noopener')}
 function whatsapp(text){
  count('share/whatsapp');
@@ -275,14 +289,14 @@ function whatsapp(text){
 }
 async function copyText(text,done){
  try{await navigator.clipboard.writeText(text);toast(done)}catch{
-  dialog('Copy the link');const el=document.createElement('input');el.className='field';el.value=text;el.readOnly=true;el.setAttribute('aria-label','Your link');modal.append(el);btn(modal,'Close',()=>modal.close(),'link');el.select()}
+  dialog(tr('copyTitle'));const el=document.createElement('input');el.className='field';el.value=text;el.readOnly=true;el.setAttribute('aria-label',tr('yourLink'));modal.append(el);btn(modal,tr('close'),()=>modal.close(),'link');el.select()}
 }
 const asFile=(h,style)=>picture(h,style).then(c=>new Promise((yes,no)=>c.toBlob(b=>b?yes(new File([b],'happy-new-year-2027.jpg',{type:'image/jpeg'})):no(),'image/jpeg',.93)));
 // Computers: put the picture on the clipboard, so it can be pasted into the chat or post
 async function asPng(file){const im=await createImageBitmap(file),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return new Promise((y,n)=>c.toBlob(b=>b?y(b):n(),'image/png'))}
 async function copyPicture(png){try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);return true}catch{return false}}
 const pasteKeys=/Mac/.test(navigator.platform)?'⌘V':'Ctrl+V';
-const linkText=()=>role==='recipient'&&!many()?publicText()+' '+SITE:personText()+' '+personLink();
+const linkText=()=>role==='recipient'&&!many()?publicText()+'\n'+SITE:personText()+'\n'+personLink();
 function saveFile(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let storyFile=null,storyPng=null; // made while the end screen settles, so Instagram can open at the first tap
 const isApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
@@ -300,13 +314,13 @@ async function instagram(file){
 }
 // Computers, and browsers inside other apps: show the picture with everything needed next to it
 function instagramCard(file){
- dialog('Post it on Instagram');modal.classList.add('insta');
- const im=document.createElement('img');im.alt='Your picture';im.src=URL.createObjectURL(file);modal.append(im);
- const how=document.createElement('p'),phone=onPhone();how.textContent=phone?'Save the picture, then open Instagram and pick it from your gallery.':'Save or copy the picture, then add it to a new post or Story.';modal.append(how);
- btn(modal,'Save picture',()=>{saveFile(file);toast('Picture saved.')});
- if(!phone)btn(modal,'Copy picture',async()=>{const png=storyPng||await asPng(file);toast(await copyPicture(png)?'Picture copied. Paste it with '+pasteKeys+'.':'Copying is blocked here. Use Save picture.')},'secondary');
- btn(modal,'Open Instagram',()=>{if(!phone)openTab('https://www.instagram.com/');else if(isApple())leaveTo('instagram://story-camera');else location.href='intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent('https://www.instagram.com/')+';end'},'secondary');
- btn(modal,'Close',()=>modal.close(),'link')
+ dialog(tr('instaTitle'));modal.classList.add('insta');
+ const im=document.createElement('img');im.alt=tr('yourPicture');im.src=URL.createObjectURL(file);modal.append(im);
+ const how=document.createElement('p'),phone=onPhone();how.textContent=tr(phone?'instaPhone':'instaDesk');modal.append(how);
+ btn(modal,tr('save'),()=>{saveFile(file);toast(tr('saved'))});
+ if(!phone)btn(modal,tr('copyPicture'),async()=>{const png=storyPng||await asPng(file);toast(await copyPicture(png)?tr('pasted',{k:pasteKeys}):tr('noCopy'))},'secondary');
+ btn(modal,tr('openInsta'),()=>{if(!phone)openTab('https://www.instagram.com/');else if(isApple())leaveTo('instagram://story-camera');else location.href='intent://story-camera#Intent;scheme=instagram;package=com.instagram.android;S.browser_fallback_url='+encodeURIComponent('https://www.instagram.com/')+';end'},'secondary');
+ btn(modal,tr('close'),()=>modal.close(),'link')
 }
 function leaveTo(app){const t=setTimeout(()=>{if(!document.hidden)location.href='https://www.instagram.com/'},2200);document.addEventListener('visibilitychange',()=>clearTimeout(t),{once:true});location.href=app}
 const facebook=()=>{count('share/facebook');openTab('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(SITE))};
@@ -334,10 +348,10 @@ function endActions(){
  const social=[['Instagram',()=>instagram()],['Facebook',facebook],['X',postX]];
  if(role==='recipient'){
   btn(actions,tr('sendBack',{n:data.from}),()=>{count('reply');data={to:data.from,from:many()?'':data.to,message:'',...choices(data),group:'0'};role='maker';openStep('why')});
-  quickRow([['WhatsApp',()=>whatsapp(many()?personText()+' '+personLink():publicText()+' '+SITE)],...social,['Picture',keep]])
+  quickRow([['WhatsApp',()=>whatsapp(linkText())],...social,['Picture',keep]])
  }else{
-  const b=btn(actions,many()?tr('sendMany'):tr('send',{n:data.to}),()=>whatsapp(personText()+' '+personLink()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
-  quickRow([['Copy link',()=>{count('share/copy link');copyText(personText()+' '+personLink(),tr('copied'))}],...social,['Picture',keep]]
+  const b=btn(actions,many()?tr('sendMany'):tr('send',{n:data.to}),()=>whatsapp(linkText()));b.insertAdjacentHTML('afterbegin',svgIcon('WhatsApp'));
+  quickRow([['Copy link',()=>{count('share/copy link');copyText(personLink(),tr('copied'))}],...social,['Picture',keep]]
   );
   const back=btn($('top'),tr('Change'),()=>openStep('why'),'back');back.insertAdjacentHTML('afterbegin','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 9L9 15M3 9H16"/></svg>');$('top').prepend(back);$('top').querySelector(':scope>span')?.remove()
  }
@@ -347,17 +361,17 @@ function endActions(){
  if(!tapHint&&!reduce.matches)setTimeout(()=>{if(episode===mine&&!tapHint&&!modal.open){tapHint=true;toast(tr('tapSky'))}},2600)
 }
 function madeBy(){
- const b=btn(actions,'Made by Shubham',()=>{
-  dialog('Hi, I’m Shubham');
-  modal.insertAdjacentHTML('beforeend','<p>I made this for New Year 2027, for everyone who means to say thank you and never gets around to it.</p>');
+ const b=btn(actions,tr('madeBy'),()=>{
+  dialog(tr('aboutHi'));
+  modal.insertAdjacentHTML('beforeend','<p>'+tr('aboutText')+'</p>');
   const link=(text,url,style)=>{const a=document.createElement('a');a.className='btn '+style;a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener';modal.append(a)};
-  link('Say hi on LinkedIn',MAKER.linkedin,'primary');if(MAKER.support)link('Buy me a cookie',MAKER.support,'secondary');
-  btn(modal,'Close',()=>modal.close(),'link')
+  link(tr('linkedin'),MAKER.linkedin,'primary');if(MAKER.support)link(tr('cookie'),MAKER.support,'secondary');
+  btn(modal,tr('close'),()=>modal.close(),'link')
  },'madeby');b.insertAdjacentHTML('beforeend',' <span aria-hidden="true">♥\uFE0E</span>')
 }
 function recipient(fragment){
  try{if(fragment.length>50000)return null;const x=decoded(fragment);
- for(let k of ['to','from','message'])if(typeof x[k]!=='string'||!x[k].trim()||len(x[k])>(k==='message'?140:24))return null;
+ for(let k of ['to','from','message'])if(typeof x[k]!=='string'||!x[k].trim()||len(x[k])>(k==='message'?420:72))return null; // browsers count joined letters differently, so leave room
  if(!/^\d{4}-\d\d-\d\d$/.test(x.date)||isNaN(Date.parse(x.date)))return null;
  const d={to:tidy(x.to),from:tidy(x.from),message:tidy(x.message),date:x.date,...choices(x)};
  return d.to&&d.from&&d.message?d:null}catch{return null}
@@ -484,6 +498,22 @@ function runSky(fixed,token){
  draw(started)
 }
 reduce.addEventListener('change',()=>{if(!reduce.matches)return;if(body.id==='show')openStep('words');else document.getAnimations().forEach(a=>a.finish())});
+// Phone keyboard: the button rides on top of it, and the box being typed in stays in view with the sky above it
+const view=window.visualViewport;let typing=false;
+function keyboard(){
+ if(!view||view.scale>1.05)return;
+ const high=document.documentElement.clientHeight,gap=Math.round(Math.max(0,high-view.height-view.offsetTop)),el=document.activeElement;
+ const open=high-view.height>120&&!modal.open&&['INPUT','TEXTAREA'].includes(el?.tagName);
+ body.classList.toggle('typing',open);body.classList.toggle('tight',open&&view.height<440);
+ actions.style.transform=open?'translateY(-'+gap+'px)':'';body.style.paddingBottom=open?(high-view.height)+'px':'';
+ if(open!==typing){typing=open;fitWords();fitShelf();if(body.id==='who')LIFE.start('who')}
+ if(open)requestAnimationFrame(()=>keepInView(el))
+}
+function keepInView(el){
+ const r=el.getBoundingClientRect(),low=view.offsetTop+view.height-actions.offsetHeight-15*K-12,top=view.offsetTop+(body.id==='who'?8:40);
+ if(r.bottom>low)window.scrollBy(0,Math.min(r.bottom-low,Math.max(0,r.top-top)));else if(r.top<top)window.scrollBy(0,r.top-top)
+}
+if(view){view.addEventListener('resize',keyboard);document.addEventListener('focusin',()=>setTimeout(keyboard,60));document.addEventListener('focusout',()=>setTimeout(keyboard,60))}
 let lastWidth=innerWidth;
 window.addEventListener('resize',()=>{if(innerWidth===lastWidth&&matchMedia('(pointer:coarse)').matches)return;lastWidth=innerWidth;fitHeight();fitWords();fitShelf();if(body.id==='show')openStep('words');else tile()});
 // Tap the sky, get a firework
@@ -560,23 +590,23 @@ function personaliseButton(){
 function updateSwatch(){
  const t=theme(data);
  $('colourDots').innerHTML=[t.palette[0],t.colour==='auto'?t.palette[1]:t.accent,t.palette[3]].map(c=>'<i style="background:'+c+'"></i>').join('');
- $('personalise').setAttribute('aria-label','City, people and silly extras: '+cities.find(item=>item[0]===t.city)[1]+', '+pairs.find(item=>item[0]===t.pair)[1]+', '+t.label)
+ $('personalise').setAttribute('aria-label',tr('extras')+': '+nameOf('city',t.city)+', '+nameOf('pair',t.pair)+', '+nameOf('colour',t.colour))
 }
 function openPersonalise(){
  sync();
  const draft={...data,...choices(data)};
  const pane=document.createElement('div');pane.className='editor';
- pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">'+tr('panel')+'</h2><button type="button" aria-label="Cancel changes" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div>'+
+ pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">'+tr('panel')+'</h2><button type="button" aria-label="'+tr('cancel')+'" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div>'+
  '<div id="mini" aria-hidden="true"><div id="miniStars"></div><img id="miniLeft" class="sideTile" alt=""><img id="miniRight" class="sideTile" alt=""><img id="miniTown" alt=""><div id="miniProps"></div><div id="miniMoon"></div><img id="miniFire" alt=""><div id="miniText"><div id="miniName" dir="auto"></div><div id="miniMessage" dir="auto"></div></div></div>';
  modal.className='editing';modal.replaceChildren(pane);
  pane.querySelector('.cancel').onclick=()=>modal.close();
  $('miniStars').style.backgroundImage='url("'+uri(ART.stars)+'")';
   $('miniName').textContent=draft.to;
- $('miniMessage').textContent=draft.message.trim()||'Thank you for being there.';
+ $('miniMessage').textContent=draft.message.trim()||tr('sample');
  function group(key,title,options,render){
   const field=document.createElement('fieldset');field.className=key+'Options';
   field.innerHTML='<legend>'+title+'</legend><div>'+options.map(row=>{
-   const [value,label]=row;
+   const [value]=row,label=nameOf(key,value);
    return '<label><input type="radio" name="'+key+'" value="'+value+'" '+(draft[key]===value?'checked':'')+'><span class="choice">'+render(row)+'<span>'+label+'</span></span></label>'
   }).join('')+'</div>';
   field.onchange=e=>{draft[key]=e.target.value;refresh()};pane.append(field)
@@ -588,8 +618,8 @@ function openPersonalise(){
  extrasGroup();
  function extrasGroup(){
   const f=document.createElement('fieldset');f.className='extraOptions';
-  f.innerHTML='<legend>'+tr('silly')+' <small>up to '+PROPS.MAX+'</small></legend><div>'+Object.entries(PROPS.list).map(([k,p])=>'<label><input type="checkbox" name="extra" value="'+k+'"'+(draft.extras.includes(k)?' checked':'')+'><span class="choice"><span class="extraThumb">'+PROPS.thumb(k)+'</span><span>'+p.name+'</span></span></label>').join('')+'</div>';
-  f.onchange=e=>{const on=[...f.querySelectorAll('input:checked')].map(x=>x.value);if(on.length>PROPS.MAX){e.target.checked=false;toast('Three is plenty. Take one off first.');return}draft.extras=on;refresh()};pane.append(f)
+  f.innerHTML='<legend>'+tr('silly')+' <small>'+tr('upTo',{n:PROPS.MAX})+'</small></legend><div>'+Object.entries(PROPS.list).map(([k,p])=>'<label><input type="checkbox" name="extra" value="'+k+'"'+(draft.extras.includes(k)?' checked':'')+'><span class="choice"><span class="extraThumb">'+PROPS.thumb(k)+'</span><span>'+nameOf('extras',k)+'</span></span></label>').join('')+'</div>';
+  f.onchange=e=>{const on=[...f.querySelectorAll('input:checked')].map(x=>x.value);if(on.length>PROPS.MAX){e.target.checked=false;toast(tr('maxExtras'));return}draft.extras=on;refresh()};pane.append(f)
  }
  group('pair',tr('terrace'),pairs,([key])=>'<span class="pairThumb"><img alt="" src="'+uri(PEOPLE.has(key)?PEOPLE.thumb(key):ART[key])+'"></span>');
  group('colour',tr('spark'),sparks,([key])=>{
@@ -611,21 +641,21 @@ function openPersonalise(){
   box.classList.toggle('wide',wrap);
   if(wrap)name.style.whiteSpace='normal';
  }
- body.classList.add('locked');modal.showModal();modal.scrollTop=0;refresh();
+ showPanel();refresh();
  document.fonts.ready.then(()=>{if(pane.isConnected&&modal.open)refresh()})
 }
 
 const TABS=['Friend','Trending','Funny','Family','Work','Love','Group'];let lineTab='Friend';
 function ideas(){
  const box=document.createElement('div'),area=$('message');box.className='ideas';
- box.innerHTML='<p class="ideasTitle" id="ideasTitle">'+tr('tapLine')+'</p><div class="tabs" role="group" aria-label="Who is it for?"></div><div class="cards" role="group" aria-labelledby="ideasTitle"></div>';
+ box.innerHTML='<p class="ideasTitle" id="ideasTitle">'+tr('tapLine')+'</p><div class="tabs" role="group" aria-label="'+tr('whoFor')+'"></div><div class="cards" role="group" aria-labelledby="ideasTitle"></div>';
  const tabs=box.children[1],cards=box.children[2],lang=LANGS[langIndex(data)][0],order=many()?['Group',...TABS.slice(1,6),'Friend'].filter((x,i,all)=>x!=='Group'||!i):TABS;let own='';if(many()&&lineTab==='Friend')lineTab='Group';else if(!many()&&lineTab==='Group')lineTab='Friend';
  const mark=()=>{for(const b of cards.children)b.setAttribute('aria-pressed',b.textContent===area.value)};
  function fill(){
   tabs.replaceChildren(...order.map(name=>{const b=document.createElement('button');b.type='button';b.textContent=tr(name);b.setAttribute('aria-pressed',name===lineTab);b.onclick=()=>{lineTab=name;fill();cards.scrollLeft=0};return b}));
   cards.replaceChildren(...BOOK.filter(x=>x[0]===lang&&x[1]===lineTab).map(x=>x[2]).map(line=>{const b=document.createElement('button');b.type='button';b.textContent=line;b.onclick=()=>{
    const known=BOOK.some(x=>x[2]===area.value);
-   if(area.value===line)area.value=own;else{if(!known)own=area.value.trim();area.value=line;if(own)toast('Tap the line again to get your words back.')}
+   if(area.value===line)area.value=own;else{if(!known)own=area.value.trim();area.value=line;if(own)toast(tr('wordsBack'))}
    area.dispatchEvent(new Event('input'));mark()};return b}));mark()
  }
  fill();area.addEventListener('input',mark);area.closest('.entry').before(box)
@@ -668,7 +698,7 @@ async function picture(height,style='sky'){
  [[0,'#040c19'],[.38,'#0b213c'],[.59,'#183653'],[.75,'#775153'],[.87,'#ba7153'],[1,'#040c15']].forEach(([p,k])=>paint.addColorStop(p,k));c.fillStyle=paint;c.fillRect(0,0,W,H);
  async function paintSVG(svg,x,y,w,h){const im=new Image();im.src=uri(svg.replace(/width="(\d+)" height="(\d+)"/,(_,a,b)=>'width="'+a*4+'" height="'+b*4+'"'));await im.decode();c.drawImage(im,x,y,w,h)}
  await paintSVG(ART.stars,0,0,W,H*.8);
- const long=len(data.message)>96||len(data.to)>14||len(data.from)>14,scale=story?.92:style==='words'&&long?.51:.66,y=H-324*scale+48*scale,span=390*scale;
+ const long=len(data.message)>96||len(data.to)>14||len(data.from)>14,scale=story?.92:style==='words'&&long?.51:.66,y=H-324*scale+48*scale,span=390*scale,tight=style==='words'&&long&&choices(data).extras.includes('moon'),head=tight?(story?26:44):0;
  if(style==='sky'){
   const cy=story?205:118,floor=y+150*scale,glow=c.createRadialGradient(W/2,cy,0,W/2,cy,W*.75);
   glow.addColorStop(0,'rgba(255,120,90,.2)');glow.addColorStop(1,'rgba(255,120,50,0)');c.fillStyle=glow;c.fillRect(0,0,W,H);
@@ -680,7 +710,7 @@ async function picture(height,style='sky'){
   c.globalCompositeOperation='source-over'
  }
  for(const [svg,x] of [[sideTown(data),(W-span)/2-span],[sideTown(data),(W+span)/2],[customTown(data),(W-span)/2]])await paintSVG(svg,x,y,span,324*scale);
- if(choices(data).extras.length){await paintSVG(PROPS.town(data),(W-span)/2,y-80*scale,span,404*scale);const m=PROPS.moon(data);if(m)await paintSVG(m,14,story?64:16,story?58:46,story?58:46)}
+ if(choices(data).extras.length){await paintSVG(PROPS.town(data),(W-span)/2,y-80*scale,span,404*scale);const m=PROPS.moon(data);if(m)await paintSVG(m,14,story?(tight?44:64):tight?10:16,tight?40:story?58:46,tight?40:story?58:46)}
  c.globalAlpha=style==='sky'?.4:.78;await paintSVG(customEmbers(data),(W-span)/2,y-170*scale,span,300*scale);c.globalAlpha=1;
  const top=y+213*scale;c.fillStyle='#0c1726';c.fillRect(0,top,W,H-top);await wallPicture(c,top,W,H);c.textAlign='center';c.textBaseline='middle';
  const foot=text=>{let z=story?12.5:11;const set=()=>c.font='500 '+z+'px '+fonts('body');set();while(c.measureText(text).width>W*.92){z-=.25;set()}c.fillStyle='#f7efe0';c.globalAlpha=.86;c.fillText(text,W/2,H-(story?21:9));c.globalAlpha=1};
@@ -696,16 +726,16 @@ async function picture(height,style='sky'){
   c.fillStyle='#ffdc9b';c.fillText(by,W/2,under+z*1.02+z*.62+q);c.shadowBlur=0;foot(SITE_NAME)
  }else{
   let size=story?23:20,lines,total;const msg=data.message.replace(/\s+/g,' '),first=wish(data)+',';
-  const date=new Date(data.date+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const date=new Date(data.date+'T12:00:00Z').toLocaleDateString(langOf(data)?LANGS[langOf(data)][0]+'-IN-u-nu-latn':'en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
   do{
    lines=[];total=0;
    for(const [text,style,ratio,family,col,gap] of [[first,slant(first),1.02,'display','#fff3da',0],[data.to,slant(data.to),1.8,'display',t.accent,0],[msg,'400',1,'body','#f7efe0',.5],['— '+data.from,'500',.87,'body','#ffdc9b',.65]]){
     let sz=size*ratio;const set=()=>c.font=style+' '+sz+'px '+fonts(family);set();while(sz>9&&!whole(c,text,308)){sz-=.5;set()}
     total+=size*gap;for(const l of wrap(c,text,308)){lines.push([l,c.font,col,total+sz*.72]);total+=sz*1.44}
    }
-   if(total<y-(story?70:14)||size<8)break;size-=.5
+   if(total<y-(story?70:14)-head||size<8)break;size-=.5
   }while(true);
-  const pad=(y-total)/2+(story?26:0);for(const [text,spec,col,dy] of lines){c.font=spec;c.fillStyle=col;c.fillText(text,W/2,pad+dy)}
+  const pad=tight?Math.max(story?90:54,(y+head-total)/2+(story?26:0)):(y-total)/2+(story?26:0);for(const [text,spec,col,dy] of lines){c.font=spec;c.fillStyle=col;c.fillText(text,W/2,pad+dy)}
   foot(date+'  ·  '+SITE_NAME)
  }
  return board
@@ -716,17 +746,17 @@ function keep(){
  modal.className='editing sharing';
  const phone=matchMedia('(pointer:coarse)').matches&&!!navigator.canShare,pick={style:'sky',size:1920};
  const pane=document.createElement('div');pane.className='editor';
- pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">Share a picture</h2><button type="button" aria-label="Close" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div><div class="shot"><img id="shot" alt="Your picture"></div>';
+ pane.innerHTML='<div class="editTitle"><h2 id="dialogTitle">'+tr('shareTitle')+'</h2><button type="button" aria-label="'+tr('close')+'" class="cancel"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5L17 17M17 5L5 17"/></svg></button></div><div class="shot"><img id="shot" alt="'+tr('yourPicture')+'"></div>';
  modal.replaceChildren(pane);pane.querySelector('.cancel').onclick=()=>modal.close();
  const row=document.createElement('div');row.className='shotOptions';pane.append(row);
- for(const [key,title,options] of [['style','What it shows',[['sky','Fireworks'],['words','Your words']]],['size','Size',[[1920,'Story'],[1350,'Post']]]]){
+ for(const [key,title,options] of [['style',tr('shows'),[['sky',tr('fireworks')],['words',tr('words')]]],['size',tr('size'),[[1920,tr('story')],[1350,tr('post')]]]]){
   const f=document.createElement('fieldset');f.innerHTML='<legend>'+title+'</legend><div>'+options.map(([v,l])=>'<label><input type="radio" name="shot-'+key+'" value="'+v+'"'+(pick[key]===v?' checked':'')+'><span class="choice">'+l+'</span></label>').join('')+'</div>';
   f.onchange=e=>{pick[key]=key==='size'?+e.target.value:e.target.value;draw()};row.append(f)
  }
  const apps=document.createElement('div');apps.className='apps';
- for(const name of phone?[...APPS,'More']:APPS){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+name+'</span>';b.onclick=()=>send(name);apps.append(b)}
+ for(const name of phone?[...APPS,'More']:APPS){const b=document.createElement('button');b.type='button';b.innerHTML=svgIcon(name)+'<span>'+(WORDS[name]?tr(name):name)+'</span>';b.onclick=()=>send(name);apps.append(b)}
  pane.append(apps);
- const tip=document.createElement('p');tip.className='tip';tip.textContent=phone?'WhatsApp and X open your phone’s share menu. Pick the app there, and the link goes with the picture.':'The site opens with your link ready. Then paste the picture.';pane.append(tip);
+ const tip=document.createElement('p');tip.className='tip';tip.textContent=tr(phone?'tipPhone':'tipDesk');pane.append(tip);
  const made={};let file=null,png=null,turn=0;
  async function draw(){
   const id=pick.style+pick.size,mine=++turn;file=png=null;for(const b of apps.children)b.disabled=true;
@@ -734,30 +764,30 @@ function keep(){
    const f=await(made[id]=made[id]||asFile(pick.size,pick.style));
    if(mine!==turn||!pane.isConnected)return;
    file=f;asPng(f).then(b=>{if(mine===turn)png=b}).catch(()=>{});const img=$('shot'),old=img.src;img.src=URL.createObjectURL(f);if(old)URL.revokeObjectURL(old);img.className=pick.size===1920?'tall':'';for(const b of apps.children)b.disabled=false
-  }catch{delete made[id];toast('Couldn’t make this picture. Please try again.')}
+  }catch{delete made[id];toast(tr('picFail'))}
  }
  async function send(name){
   if(!file)return;const f=file;
-  if(name==='Save'){saveFile(f);modal.close();toast('Picture saved.');return}
+  if(name==='Save'){saveFile(f);modal.close();toast(tr('saved'));return}
   if(name==='Instagram'){modal.close();storyPng=png;instagram(f);return}
-  if(name==='More'){try{await navigator.share({files:[f],title:''})}catch(e){if(e.name!=='AbortError'){saveFile(f);toast('Picture saved.')}}return}
+  if(name==='More'){try{await navigator.share({files:[f],title:''})}catch(e){if(e.name!=='AbortError'){saveFile(f);toast(tr('saved'))}}return}
   if(phone){
    // WhatsApp gets the personal link as the caption. X gets the public one. Facebook ignores captions.
    const text=name==='WhatsApp'?linkText():name==='X'?publicText()+' '+SITE:'',full=text?{files:[f],text}:{files:[f],title:''};
    const pack=navigator.canShare(full)?full:{files:[f],title:''};
    if(navigator.canShare(pack)){try{await navigator.share(pack);return}catch(e){if(e.name==='AbortError')return}}
   }
-  if(name==='Facebook'){facebook();saveFile(f);modal.close();toast('Your post has the site link. The picture is saved, if you want to add it.');return}
+  if(name==='Facebook'){facebook();saveFile(f);modal.close();toast(tr('fbSaved'));return}
   const copied=png&&await copyPicture(png);
   if(name==='WhatsApp')openTab('https://web.whatsapp.com/send?text='+encodeURIComponent(linkText()));else postX();
-  if(!copied)saveFile(f);modal.close();toast(copied?'Picture copied. Paste it there with '+pasteKeys+'. The link is already in the text.':'Picture saved. Add it to your '+(name==='X'?'post':'chat')+'. The link is already in the text.')
+  if(!copied)saveFile(f);modal.close();toast(copied?tr('pasted',{k:pasteKeys}):tr('savedAdd'))
  }
- body.classList.add('locked');modal.showModal();modal.scrollTop=0;draw()
+ showPanel();draw()
 }
 function load(){
  if(modal.open)modal.close();
- const link=location.hash.slice(1);if(link){let value=recipient(link);if(value){data=value;role='recipient';count(value.group==='1'?'/opened-group':'/opened',true);openStep('opening');return}toast('This link looks incomplete. Ask for the full link.')}count('/',true);openStep('who')}
-modal.addEventListener('close',()=>{body.classList.remove('locked');modal.className=''});
+ const link=location.hash.slice(1);if(link){let value=recipient(link);if(value){data=value;role='recipient';count(value.group==='1'?'/opened-group':'/opened',true);openStep('opening');return}toast(tr('badLink'))}count('/',true);openStep('who')}
+modal.addEventListener('close',()=>{modal.className='';body.append(status);if(!body.classList.contains('locked'))return;body.classList.remove('locked');body.style.top='';window.scrollTo(0,heldAt);if(body.id!=='show')LIFE.start(body.id)});
 window.onhashchange=load;load();
 setInterval(()=>{if($('count')&&!pinned)$('count').textContent=countdown()},1000);
 LIFE.stars();

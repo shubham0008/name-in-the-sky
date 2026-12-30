@@ -564,3 +564,43 @@ h1 em,.salute,.wish,#miniName{font-style:normal}
 #end #top .back{margin-left:-4px}
 @media(min-width:760px){#end #actions .another{grid-column:1/-1}}
 @media(min-width:1000px){#end #actions,.short #end #actions,.flat #end #actions{grid-template-columns:minmax(250px,320px) 340px auto}#end #actions .another{grid-column:auto;min-height:52px}}
+
+/* ---- Fixes. The look stays the same; nothing overlaps, hides or shrinks on small screens. ---- */
+/* The top bar ends 62px down. Headings and names start below it. */
+#who #copy{padding-top:62px}
+#why #copy,.short #why #copy{padding-top:66px}
+.short #copy{padding-top:62px}
+.short #words #copy,.short #end #copy,.short #words .big #copy,.short #end .big #copy{padding-top:66px}
+.flat #who #copy{padding-top:16px}
+.flat #why #copy,.flat #copy{padding-top:18px}
+.flat #words #copy,.flat #end #copy,.flat #words .big #copy,.flat #end .big #copy{padding-top:18px}
+@media(max-height:610px){#who #copy{padding-top:62px}#skyName{height:74px}}
+/* The last screen: buttons stand below the wall and the page scrolls if it must, so the town and people always show */
+#end #actions,.short #end #actions,.flat #end #actions{position:absolute}
+.quick button,.apps button{font-size:13px;letter-spacing:0;white-space:nowrap}
+@media(max-width:374px){.quick button,.apps button{font-size:12px;letter-spacing:-.015em}}
+.apps:has(:nth-child(6)){grid-template-columns:repeat(3,1fr)}
+@media(max-width:374px){.apps{grid-template-columns:repeat(3,1fr)}}
+.cancel{flex:none}
+@media(max-width:365px){.editor :is(.cityOptions,.pairOptions)>div{margin-inline:-11px;padding-inline:11px}}
+#top .icon{flex:none}
+/* The picture of the sky stays in view while you scroll through the choices */
+body.locked{position:fixed;left:0;right:0;width:100%}
+.editor .editTitle{position:sticky;top:0;z-index:5;background:#091c33}
+#mini{position:sticky;top:64px;z-index:4;box-shadow:0 0 0 8px #091c33,0 14px 14px 2px #091c33}
+@media(max-height:700px),(max-width:365px){#mini{top:52px}}
+@media(max-height:620px){#mini{top:46px}}
+/* Longer words in other languages */
+.editor .choice{overflow-wrap:anywhere}
+@media(max-width:359px){.forwho button{font-size:14px;padding:0 11px 0 8px;gap:5px}}
+@media(max-width:400px){:is(:lang(te),:lang(ta)) .editTitle h2{font-size:19px}}
+/* Above the phone keyboard */
+.typing #stage :is(.madeby,.count,.hint){display:none}
+.typing #stage #actions{padding-block:16px 12px;z-index:3}
+.typing #stage #actions .primary{min-height:48px;padding-block:8px}
+#who.typing.tight :is(h1,.forwho){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#status{z-index:9}
+/* Anything reached by keyboard scrolls clear of the pinned preview and the Done button */
+#modal.editing{scroll-padding:calc(82px + clamp(174px,26svh,224px)) 0 96px}
+@media(max-height:700px){#modal.editing{scroll-padding-top:228px}}
+@media(max-height:620px){#modal.editing{scroll-padding-top:162px}}
