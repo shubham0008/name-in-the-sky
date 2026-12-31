@@ -122,8 +122,9 @@
   --scripts:"Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Gurmukhi",
     "Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Malayalam",
     "Noto Sans Oriya","Noto Naskh Arabic";
-  --display:"Lora","Noto Serif Devanagari",var(--scripts),serif;
-  --body:"DM Sans","Noto Sans Devanagari",var(--scripts),sans-serif;
+  --kanji:"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP";
+  --display:"Lora","Noto Serif Devanagari",var(--scripts),"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",var(--kanji),serif;
+  --body:"DM Sans","Noto Sans Devanagari",var(--scripts),var(--kanji),sans-serif;
   --heading:36px; --letter:25px; --salutation:46px; --signature:21px;
   --input:19px; --label:16px; --button:18px; --caption:15px;
   --unit:4px; --xs:8px; --sm:12px; --md:16px; --lg:24px; --xl:32px; --xxl:48px;
@@ -198,8 +199,8 @@ h1 em,.salute{font-style:italic;color:var(--name);font-weight:500}
 #why .entry{margin-top:18px}
 #why h1{font-size:min(8vw,34px)}
 textarea{height:114px}
-.meter{float:right;font-size:15px;font-weight:450;color:var(--quiet)}
-.note{font-size:var(--caption);text-align:left;line-height:1.42;color:var(--paper);margin-top:14px}
+.meter{float:inline-end;font-size:15px;font-weight:450;color:var(--quiet)}
+.note{font-size:var(--caption);text-align:start;line-height:1.42;color:var(--paper);margin-top:14px}
 .error{display:block;font-size:var(--caption);color:var(--error);margin-top:6px}
 #who .hint{font-variant-numeric:tabular-nums}
 #opening .hint{font-size:20px;color:var(--paper);text-wrap:balance}
@@ -253,13 +254,13 @@ dialog a{display:block;color:var(--name);padding:16px}
 }
 #personalise{width:100%;max-width:400px;min-height:48px;color:var(--name);display:flex;align-items:center;gap:9px;text-align:start;font-size:16px;font-weight:550;padding:4px 1px;margin:9px auto 0;border-radius:6px}
 #personalise:active{background:#071526}
-#colourDots{margin-left:auto;display:flex;padding-left:7px}
+#colourDots{margin-inline-start:auto;display:flex;padding-left:7px}
 #colourDots i{width:14px;height:14px;border-radius:50%;border:1px solid var(--deep);margin-left:-3px}
 #why #personalise+.note{margin-top:5px}
 #modal.editing{background:#091c33;width:min(432px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);border:1px solid #4b627a;border-radius:23px;overflow:auto;padding:0;color:var(--paper);overscroll-behavior:contain}
 body.locked{overflow:hidden}
 #modal.editing::backdrop{background:#020913d9}
-.editor{padding:0 18px 18px;text-align:left;--choice-line:#50657d}
+.editor{padding:0 18px 18px;text-align:start;--choice-line:#50657d}
 .editTitle{display:flex;align-items:center;justify-content:space-between;min-height:64px}
 .editTitle h2{font:500 24px/1.32 var(--display);letter-spacing:-.5px}
 .cancel{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;margin-right:-9px;color:var(--quiet)}
@@ -604,3 +605,13 @@ body.locked{position:fixed;left:0;right:0;width:100%}
 #modal.editing{scroll-padding:calc(82px + clamp(174px,26svh,224px)) 0 96px}
 @media(max-height:700px){#modal.editing{scroll-padding-top:228px}}
 @media(max-height:620px){#modal.editing{scroll-padding-top:162px}}
+
+/* ---- More languages ---- */
+:is(:lang(ar),:lang(ja)) :is(h1,.wish,.salute,.editTitle h2),:is(.wish,.salute,.message):is(:lang(ar),:lang(ja)){letter-spacing:0;line-height:1.42}
+:is(:lang(ar),:lang(ja)) #who h1{font-size:clamp(25px,7vw,40px)}
+:is(:lang(es),:lang(pt),:lang(fr),:lang(de),:lang(it),:lang(id),:lang(ar),:lang(ja)) #actions .primary{font-size:17px;line-height:1.3}
+:lang(ja) :is(h1,p,.primary){line-break:strict}
+/* Right to left */
+[dir=rtl] #top .back svg,[dir=rtl] #personalise svg:last-of-type{transform:scaleX(-1)}
+.editor .choice{hyphens:auto}
+@media(max-width:365px){.extraOptions .choice:lang(de){font-size:12px}}

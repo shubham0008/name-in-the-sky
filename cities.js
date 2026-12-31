@@ -1,4 +1,4 @@
-// Ten cities, drawn by code in the same flat style as the home town.
+// Cities around the world, drawn by code in the same flat style as the home town.
 // Landmarks use the origin at the middle of their base, with up as negative.
 const CITY=(()=>{
 const BASE='#2a3f57',DARK='#0b1828',WALL=733;
@@ -63,9 +63,57 @@ const L={
  steptower:()=>mark(q(-24,-70,48,70)+q(-18,-112,36,112)+q(-12,-132,24,20)+'M-12 -132L0 -156L12 -132z'+q(-.8,-168,1.6,14),
   {glow:run(15,j=>run(6,i=>(i*5+j*2)%5?r(-15+i*5.4,-127+j*8,2.8,4,(i+j)%3?ice:cream,.9):''))+r(-12,-133,24,2.4,cream)}),
  cyber:()=>mark(q(-20,-104,40,104)+'M-20 -104A20 7 0 0 1 20 -104z'+q(20,-64,26,64),
-  {shade:run(12,i=>s(`M-20 ${-8-i*8}Q0 ${-4-i*8} 20 ${-8-i*8}`,DARK,1.2,.6)),glow:run(12,i=>s(`M-18 ${-12-i*8}Q0 ${-8-i*8} 18 ${-12-i*8}`,i%3?ice:cream,2.2,.7))+run(6,j=>run(3,i=>r(24+i*7,-58+j*9,3.8,4.6,(i+j)%2?warm:cream,.9)))})
+  {shade:run(12,i=>s(`M-20 ${-8-i*8}Q0 ${-4-i*8} 20 ${-8-i*8}`,DARK,1.2,.6)),glow:run(12,i=>s(`M-18 ${-12-i*8}Q0 ${-8-i*8} 18 ${-12-i*8}`,i%3?ice:cream,2.2,.7))+run(6,j=>run(3,i=>r(24+i*7,-58+j*9,3.8,4.6,(i+j)%2?warm:cream,.9)))}),
+ eiffel:()=>mark('M-38 0Q-14 -50 -5 -120L-1.6 -186H1.6L5 -120Q14 -50 38 0H25Q19 -23 0 -24Q-19 -23 -25 0z'+q(-24,-50,48,5)+q(-12.5,-97,25,4)+q(-.7,-200,1.4,15),
+  {shade:p('M-15 -29Q0 -36 15 -29L11.5 -45H-11.5z',DARK)+p('M-8.6 -54L-4 -92H4L8.6 -54z',DARK)+p('M-2.8 -101L-1 -150H1L2.8 -101z',DARK,.8),glow:s('M-31 -4L-17 -44M31 -4L17 -44M-27 -22L-19 -28M27 -22L19 -28M-14 -58L-7 -92M14 -58L7 -92M-12 -70H12M-9 -84H9M-4 -112H4M-3.4 -130H3.4M-2.6 -150H2.6',cream,1,.75)+run(9,i=>c(-20+i*5,-47.5,1.1,cream))+c(0,-200,2,'#fff')}),
+ arcdetriomphe:()=>mark(q(-34,-66,68,66)+q(-37,-72,74,7)+q(-33,-86,66,14)+q(-35,-88,70,3)+q(-38,-4,76,4),
+  {shade:p(round(0,0,25,52),DARK)+s('M-34 -56H34',DARK,1,.5)+r(-30,-46,11,26,DARK,.35)+r(19,-46,11,26,DARK,.35),glow:p(round(0,0,25,52),'#ff9d3c',.4)+run(9,i=>c(-28+i*7,-79,1.6,cream,.9))}),
+ brandenburg:()=>mark(q(-56,-5,112,5)+each([-49,-31,-12,12,31,49],x=>q(x-3.8,-50,7.6,50))+q(-55,-60,110,11)+q(-46,-71,92,11)+q(-17,-78,34,8)+'M-14 -78V-85L-11 -91L-9 -85H-5L-3 -91L-1 -85H3L6 -96L9 -85H13V-78z',
+  {shade:s('M-55 -55H55',DARK,1,.55)+run(9,i=>r(-41+i*9.5,-69,5,6.5,DARK,.3)),glow:each([-40,-21.5,0,21.5,40],x=>r(x-(x?5.2:8),-49,x?10.4:16,44,'#ff9d3c',.42))+run(12,i=>c(-50+i*9.1,-61,1.1,cream))}),
+ fernsehturm:()=>mark('M-5.5 0L-2 -136H2L5.5 0z'+'M-12 -147a12 12 0 1 0 24 0a12 12 0 1 0 -24 0z'+'M-3 -158H3L1.6 -176H-1.6z'+q(-.8,-208,1.6,34),
+  {shade:s('M-12 -147H12',DARK,1.2,.6),glow:run(8,i=>c(-9.8+i*2.8,-144,1.1,cream))+run(6,i=>c(-7+i*2.8,-151,1,ice))+c(0,-208,1.9,'#ff7a66')+c(0,-180,1.3,'#ff7a66')}),
+ colosseum:()=>{const row=(y,h,to)=>run(11,i=>{const x=-55+i*11;return x<to?p(round(x,y,6.6,h),DARK):''}),lit=(y,h,to)=>run(11,i=>{const x=-55+i*11;return x<to?p(round(x,y,6.6,h),i%3?warm:'#ff9d3c',.8):''});
+  return mark('M-62 0V-64Q-36 -73 2 -72L7 -59L22 -57L30 -43L62 -39V0z'+q(-65,-3,130,3),{shade:row(-3,14,60)+row(-23,14,60)+row(-43,13,24)+s('M-62 -20.500H62M-62 -40.500H28M-62 -59H4',DARK,1.2,.55),glow:lit(-3,14,60)+lit(-23,14,60)+lit(-43,13,24)})},
+ stpeters:()=>mark(q(-48,-34,96,34)+q(-51,-38,102,5)+'M-18 -38L0 -48L18 -38z'+q(-20,-58,40,20)+'M-21 -57C-21 -80 -10 -90 0 -91C10 -90 21 -80 21 -57z'+q(-3.4,-101,6.8,11)+q(-.6,-113,1.2,12)+q(-3,-110,6,1.2)+each([-36,36],x=>q(x-6,-46,12,9)+`M${x-6} -46Q${x} -56 ${x+6} -46z`),
+  {shade:s('M-13 -58Q-12 -80 -3 -90M0 -58V-90M13 -58Q12 -80 3 -90',DARK,1,.5),glow:run(9,i=>r(-42+i*10,-29,4,24,'#ff9d3c',.55))+run(6,i=>r(-16.5+i*6,-55,3,12,cream,.8))+c(0,-96,1.8,cream)}),
+ sagrada:()=>{const sp=(x,w,h)=>`M${x-w} 0L${n(x-w*.8)} ${n(-h*.55)}Q${n(x-w*.55)} ${n(-h*.88)} ${x} ${-h}Q${n(x+w*.55)} ${n(-h*.88)} ${n(x+w*.8)} ${n(-h*.55)}L${x+w} 0z`;const all=[[-40,6.5,112],[-23,7,134],[23,7,134],[40,6.5,112],[0,8.5,166]];
+  return mark(all.map(a=>sp(...a)).join('')+q(-46,-40,92,40)+each([-28,0,28],x=>`M${x-13} -40L${x} -60L${x+13} -40z`),{shade:p(arch(0,0,17,36)+arch(-28,0,14,29)+arch(28,0,14,29),DARK),glow:p(arch(0,0,17,36)+arch(-28,0,14,29)+arch(28,0,14,29),warm,.65)+all.map(([x,w,h])=>run(6,i=>r(x-1.1,-h*.42-i*h*.075,2.2,h*.04,i%2?cream:warm,.95))+c(x,-h,2,cream)).join('')})},
+ glories:()=>mark('M-18 0V-74C-18 -112 -9 -130 0 -132C9 -130 18 -112 18 -74V0z',
+  {glow:run(17,j=>run(7,i=>{const y=-7-j*7.3,h=-y,w=h<74?18:18*Math.sqrt(Math.max(0,1-Math.pow((h-74)/58,2))),x=-15+i*5;return Math.abs(x)<w-1.5&&(i*3+j*2)%7?r(x-1.7,y,3.4,4.4,j<5?'#ff8a70':j<10?'#c994ff':'#7fc4ff',.9):''}))}),
+ bluemosque:()=>{const m=(x,h)=>q(x-2.2,-h,4.4,h)+q(x-3.8,-h*.62,7.6,2.4)+q(x-3.8,-h*.84,7.6,2.4)+`M${x-2.8} ${-h}L${x} ${-h-15}L${x+2.8} ${-h}z`,cap=(x,y,a,h)=>`M${x-a} ${y}Q${x-a} ${y-h} ${x} ${y-h}Q${x+a} ${y-h} ${x+a} ${y}z`;
+  return mark(m(-58,118)+m(58,118)+m(-43,134)+m(43,134)+q(-40,-34,80,34)+cap(0,-50,25,27)+q(-25,-51,50,18)+cap(-28,-33,13,14)+cap(28,-33,13,14)+q(-.6,-88,1.2,11),{shade:p(arch(0,0,14,26),DARK),glow:p(arch(0,0,14,26),warm,.8)+run(8,i=>p(arch(-20+i*5.7,-41,3,7),cream,.95))+each([-28,-16,16,28],x=>p(arch(x,-6,5,14),warm,.85))+each([[-58,118],[58,118],[-43,134],[43,134]],([x,h])=>c(x,-h*.62,1.5,cream)+c(x,-h*.84,1.5,cream))})},
+ galata:()=>mark(q(-16,-78,32,78)+q(-19,-92,38,14)+q(-21,-80,42,3)+'M-18 -92L0 -128L18 -92z'+q(-.6,-138,1.2,11),
+  {shade:s('M-16 -26H16M-16 -52H16',DARK,1,.55),glow:run(6,i=>p(arch(-14+i*5.6,-81,3.4,8.5),cream,.95))+each([-60,-34,-9],y=>each([-7,7],x=>p(arch(x,y,4,9),warm,.9)))}),
+ pyramids:()=>mark('M10 0L52 -58L94 0z'+'M-68 0L-10 -92L48 0z',{shade:p('M-10 -92L10 0H48z',DARK,.4)+p('M52 -58L64 0H94z',DARK,.4)+s('M-55 -20H9M-43 -39H4M-31 -58H-2M-20 -76H-6',DARK,.8,.4),glow:run(9,i=>c(-60+i*17,-1.5,1.4,warm)),flood:'flood'}),
+ cairotower:()=>mark('M-6.500 0L-5 -126H5L6.500 0z'+'M-5 -126L-12 -141H12L5 -126z'+q(-8,-150,16,9)+q(-4,-158,8,8)+q(-.8,-182,1.6,24),
+  {shade:s(run(10,i=>`M-5.5 ${-4-i*12}L5.5 ${-16-i*12}M5.5 ${-4-i*12}L-5.5 ${-16-i*12}`),DARK,.9,.6),glow:run(6,i=>c(-8.5+i*3.4,-138,1.2,cream))+run(5,i=>r(-6.5+i*2.8,-148,1.7,5,'#7fc4ff',.95))+s('M-5.6 -30H5.6M-5.2 -62H5.2M-5 -94H5','#c994ff',2,.9)+c(0,-182,1.7,'#ff7a66')}),
+ tokyotower:()=>mark('M-32 0Q-11 -58 -4.4 -112L-1.6 -172H1.6L4.4 -112Q11 -58 32 0H22Q16 -27 0 -29Q-16 -27 -22 0z'+q(-13,-80,26,11)+q(-5.5,-120,11,6)+q(-.7,-190,1.4,19),
+  {shade:p('M-12 -35Q0 -40 12 -35L8.6 -62H-8.6z',DARK)+p('M-5 -84L-2.6 -110H2.600L5 -84z',DARK,.8),glow:s('M-26 -6L-15 -36M26 -6L15 -36M-18 -30H18M-13 -48H13M-10 -58H10M-5 -92H5M-4 -102H4M-3 -130H3M-2.500 -148H2.500','#ffe2c0',1.2,.85)+run(8,i=>r(-11.5+i*3,-78,1.9,6,cream,.95))+c(0,-190,1.8,'#ff7a66'),base:'#6d3b3b',flood:'rose'}),
+ pagoda:()=>{const t=[[34,0],[30,-24],[26,-46],[22,-66],[18,-84]];return mark(t.map(([w,y],i)=>q(-w*.55,y-18,w*1.1,18)+`M${-w} ${y-15}Q${-w*.62} ${y-18} ${-w*.42} ${y-25}H${w*.42}Q${w*.62} ${y-18} ${w} ${y-15}z`).join('')+q(-1,-132,2,24)+run(5,i=>q(-3.2,-114-i*3.6,6.4,1.5)),
+  {shade:t.map(([w,y])=>s(`M${-w*.5} ${y-13}H${w*.5}`,DARK,1,.5)).join(''),glow:t.map(([w,y])=>run(4,i=>r(-w*.44+i*w*.24,y-12,w*.15,9,i%2?warm:cream,.9))+each([-w+1,w-1],x=>c(x,y-13,1.4,'#ff9d3c'))).join(''),base:'#5b3c4a',flood:'rose'})},
+ operahouse:()=>mark(q(-68,-13,136,13)+'M-60 -13C-58 -34 -46 -52 -28 -59C-31 -42 -30 -26 -24 -13z'+'M-37 -13C-34 -44 -18 -68 6 -77C1 -54 2 -32 10 -13z'+'M2 -13C6 -38 20 -56 40 -63C35 -45 36 -28 42 -13z'+'M36 -13C40 -29 50 -39 63 -43C59 -32 60 -22 64 -13z',
+  {shade:s('M-50 -13Q-46 -38 -28 -59M-22 -13Q-16 -48 6 -77M14 -13Q20 -42 40 -63M45 -13Q50 -31 63 -43',DARK,1,.5)+s('M-68 -8H68',DARK,1,.5),glow:p('M-60 -13C-58 -34 -46 -52 -28 -59C-31 -42 -30 -26 -24 -13zM-37 -13C-34 -44 -18 -68 6 -77C1 -54 2 -32 10 -13zM2 -13C6 -38 20 -56 40 -63C35 -45 36 -28 42 -13zM36 -13C40 -29 50 -39 63 -43C59 -32 60 -22 64 -13z','#fff3dc',.5)+run(16,i=>c(-63+i*8.4,-5,1.3,i%3?warm:ice))}),
+ harbour:()=>{const D=-26,a=x=>-88+88*.72*Math.pow(x/78,2),b=x=>-74+74*.92*Math.pow(x/78,2),xs=Array.from({length:14},(_,i)=>-78+i*12),line=f=>'M'+xs.map(x=>n(x)+' '+n(f(x))).join('L'),web=xs.map((x,i)=>`M${x} ${n(a(x))}V${n(Math.max(b(x),D))}`+(i<13?`L${x+12} ${n(a(x+12))}`:'')).join('')+xs.filter(x=>b(x)<D).map(x=>`M${x} ${n(b(x))}V${D}`).join('');
+  return s(web,'#3a4f66',1)+s(line(a)+line(b),'#3a4f66',2.4)+on(s(web,'#ffb45a',.9,.75)+s(line(a)+line(b),'#ffc878',2))+mark(q(-140,D,280,5)+each([-84,84],x=>q(x-7,-52,14,52)+q(x-8.5,-54,17,4)))+on(run(22,i=>c(-132+i*12.6,D-1.5,1.3,cream)))},
+ cntower:()=>mark('M-8 0L-2.6 -138H2.600L8 0z'+'M-3 -138L-13 -146V-151L-8 -156H8L13 -151V-146L3 -138z'+'M-2.4 -156L-1.8 -178H1.8L2.4 -156z'+q(-3.6,-180,7.2,4)+q(-.8,-214,1.6,34),
+  {shade:s('M0 -4V-136',DARK,1.4,.5),glow:run(9,i=>c(-11+i*2.75,-148.5,1.2,cream))+s('M-10.500 -143.500H10.500','#ff7a8a',1.6)+run(8,i=>r(-.9,-18-i*14,1.8,5,'#c994ff',.9))+c(0,-214,1.8,'#ff7a66')}),
+ cityhall:()=>mark('M-32 0V-104Q-17 -100 -11 -92V0z'+'M32 0V-86Q17 -82 11 -74V0z'+'M-13 -10Q0 -30 13 -10z',
+  {glow:run(12,j=>run(4,i=>(i+j*3)%5&&-8-j*7.6>-92?r(-29.5+i*4.6,-10-j*7.8,3,3.6,(i+j)%3?ice:cream,.9):''))+run(9,j=>run(4,i=>(i*2+j)%5?r(14+i*4.4,-10-j*7.4,3,3.6,(i+j)%3?warm:ice,.9):''))+c(0,-14,2.4,cream)}),
+ transamerica:()=>mark('M-23 0L-1 -196H1L23 0z'+'M-15.500 -72L-10 -128H-7V-66zM15.500 -72L10 -128H7V-66z',
+  {shade:s('M-7 -4L-1 -150M7 -4L1 -150',DARK,.9,.45),glow:run(17,j=>{const y=-8-j*8.6,w=23*(1+y/196)-3.4;return w>2?run(Math.max(1,Math.floor(w*2/5)),i=>(i*3+j)%4?r(-w+1+i*5,y,2.8,3.6,(i+j)%3?warm:cream,.9):''):''})+c(0,-196,2,'#fff')}),
+ goldengate:()=>{const deck=-32,top=-158,cab=`M-150 -62Q-60 -66 -7 ${top}M7 ${top}Q40 -84 96 -60`,hang=run(9,i=>{const x=-20-i*13,t=(-7-x)/143,y=top+(top*-1-62)*(1-Math.pow(1-t,2.6));return `M${x} ${n(Math.min(y,deck-6))}V${deck}`})+run(4,i=>{const x=20+i*13,t=(x-7)/89,y=top+98*(1-Math.pow(1-t,2.2));return `M${x} ${n(Math.min(y,deck-6))}V${deck}`});
+  return s(hang,'#6d4640',.8,.9)+s(cab,'#7a463e',2)+on(s(hang,'#ffb09a',.7,.7)+s(cab,'#ff9d86',1.6))+mark(q(-9.500,top,5.600,158)+q(3.900,top,5.600,158)+each([-152,-120,-90,-60],y=>q(-9,y,18,6))+q(-150,deck,260,6),{base:'#6d3b3b',flood:'rose',glow:each([-6.700,6.700],x=>c(x,top-2,1.7,'#ff7a66'))+run(19,i=>c(-140+i*13,deck-2,1.3,cream))})},
+ cristo:()=>p('M-66 0C-40 -10 -30 -40 -18 -78Q-9 -98 0 -99Q9 -98 18 -76C32 -36 44 -10 68 0z','#1c2f45')+on(p('M-66 0C-40 -10 -30 -40 -18 -78Q-9 -98 0 -99Q9 -98 18 -76C32 -36 44 -10 68 0z','#2c5a55',.5)+run(12,i=>c(-44+i*8+(i%3)*2,-6-(i*7)%26,1.2,i%3?warm:cream)))+mark(q(-6,-104,12,7)+'M-5 -103L-3.600 -134L-28 -135V-140L-4 -142Q-3 -145 0 -145Q3 -145 4 -142L28 -140V-135L3.600 -134L5 -103z'+'M-3.300 -148a3.300 3.900 0 1 0 6.600 0a3.300 3.900 0 1 0 -6.600 0z',{glow:p('M-5 -103L-3.600 -134L-28 -135V-140L-4 -142Q-3 -145 0 -145Q3 -145 4 -142L28 -140V-135L3.600 -134L5 -103z',cream,.75)+c(0,-148,3.300,cream,.8)+c(0,-126,34,'url(#gw)',.4)}),
+ sugarloaf:()=>{const d='M-66 0C-52 -4 -46 -34 -32 -38C-20 -40 -14 -26 -6 -24C2 -60 10 -94 24 -96C42 -96 48 -50 56 0z';return p(d,'#1c2f45')+on(p(d,'#2c5a55',.5)+run(10,i=>c(-54+i*11,-4-(i*5)%14,1.2,i%3?warm:cream)))+s('M-32 -39Q-6 -58 24 -97','#50657c',1)+on(s('M-32 -39Q-6 -58 24 -97',cream,.8,.7)+r(-8,-62,8,5.500,cream,.95)+c(24,-98,2,warm)+c(-32,-40,1.8,warm))},
+ angel:()=>mark(q(-30,-7,60,7)+q(-22,-16,44,9)+q(-13,-30,26,14)+'M-4.800 -30L-3.800 -112H3.800L4.800 -30z'+q(-7.500,-119,15,7)+q(-4,-124,8,5)+each([-24,24],x=>q(x-2.500,-22,5,16)),
+  {shade:s('M-4.500 -56H4.500M-4.200 -84H4.200',DARK,1,.6),glow:p('M-3.400 -124L-1.400 -142H1.400L3.400 -124zM0 -137C-8 -150 -18 -152 -22 -147C-18 -138 -8 -134 0 -131C8 -134 18 -138 22 -147C18 -152 8 -150 0 -137z','#ffd76a')+c(0,-145.500,2.300,'#ffd76a')+s('M1 -140L8 -154','#ffd76a',1.500)+c(0,-138,24,'url(#gw)',.5)+each([-24,24],x=>c(x,-24,2,cream))+run(7,i=>c(-26+i*8.700,-8.500,1.200,warm))}),
+ latino:()=>mark(q(-25,-58,50,58)+q(-17,-128,34,128)+q(-12,-142,24,14)+'M-4 -142L-1.400 -168H1.400L4 -142z'+q(-.800,-192,1.600,25),
+  {glow:run(14,j=>run(5,i=>(i*3+j*2)%5?r(-14+i*5.900,-122+j*8.400,3.600,4.200,(i+j)%3?ice:cream,.9):''))+each([-21.500,21.500],x=>run(5,j=>r(x-1.700,-50+j*9.500,3.400,4.500,warm,.9)))+r(-12,-142,24,3,cream,.9)+c(0,-192,1.800,'#ff7a66')}),
+ monas:()=>mark(q(-34,-5,68,5)+q(-20,-14,40,9)+'M-30 -27L-22 -14H22L30 -27z'+'M-6 -27L-3.200 -124H3.200L6 -27z'+q(-8,-131,16,7),
+  {shade:s('M0 -30V-122',DARK,1.200,.45),glow:p('M0 -156C9 -146 9 -138 5 -131H-5C-9 -138 -7 -146 0 -156z','#ffc93d')+p('M0 -148C4 -142 4 -137 2 -132H-2C-4 -137 -4 -142 0 -148z','#fff3c5')+c(0,-142,24,'url(#gw)',.6)+run(9,i=>c(-24+i*6,-24,1.200,cream))+run(8,i=>c(-28+i*8,-6.500,1.200,warm))}),
+ wisma:()=>mark(q(-17,-122,34,122)+'M-17 -122H17V-166Q6 -140 -17 -130z'+q(16,-196,1.600,34),
+  {glow:run(14,j=>run(5,i=>(i*5+j*3)%6?r(-14+i*6,-116+j*8.200,3.800,4,(i+j)%3?ice:cream,.9):''))+s('M-16 -130Q6 -140 16.500 -166','#7fc4ff',1.800)+c(16.800,-196,1.800,'#ff7a66')})
 };
-
 // style: the kind of houses. tall: how high the skyline stands. left/right: [landmark, x, base, scale]
 const CITIES={
  mumbai:{name:'Mumbai',style:'flat',tall:1.15,left:['gateway',69,733,1.06],right:['sealink',338,716,.98],palms:1},
@@ -77,7 +125,21 @@ const CITIES={
  dubai:{name:'Dubai',style:'glass',tall:1.3,left:['burjkhalifa',74,733,.98],right:['burjalarab',328,733,1.0],palms:1},
  singapore:{name:'Singapore',style:'glass',tall:1.15,left:['marina',82,733,1.12],right:['supertrees',338,733,.98],palms:1},
  london:{name:'London',style:'pitched',tall:.7,left:['bigben',42,733,.98],right:['londoneye',334,728,.98]},
- newyork:{name:'New York',style:'brick',tall:1.4,left:['empire',68,733,.98],right:['chrysler',338,733,.98]}
+ newyork:{name:'New York',style:'brick',tall:1.4,left:['empire',68,733,.98],right:['chrysler',338,733,.98]},
+ // Later cities. Add new ones only at the end.
+ paris:{name:'Paris',style:'pitched',tall:.6,left:['eiffel',66,733,.98],right:['arcdetriomphe',334,716,1.04]},
+ berlin:{name:'Berlin',style:'pitched',tall:.7,left:['brandenburg',68,733,1.04],right:['fernsehturm',340,733,.96]},
+ rome:{name:'Rome',style:'arched',tall:.55,left:['colosseum',70,733,1.04],right:['stpeters',332,718,1]},
+ barcelona:{name:'Barcelona',style:'flat',tall:.7,left:['sagrada',68,733,1.04],right:['glories',338,733,1]},
+ istanbul:{name:'Istanbul',style:'arched',tall:.62,left:['bluemosque',70,733,1],right:['galata',338,733,1.05]},
+ cairo:{name:'Cairo',style:'arched',tall:.55,left:['pyramids',72,733,1.02],right:['cairotower',338,733,1],palms:1},
+ tokyo:{name:'Tokyo',style:'glass',tall:1.1,left:['tokyotower',68,733,1.04],right:['pagoda',338,733,1.06]},
+ sydney:{name:'Sydney',style:'glass',tall:1,left:['operahouse',74,733,1.04],right:['harbour',330,725,.92],palms:1},
+ toronto:{name:'Toronto',style:'glass',tall:1.2,left:['cntower',68,733,.98],right:['cityhall',326,722,1.1]},
+ sanfrancisco:{name:'San Francisco',style:'pitched',tall:.95,left:['transamerica',68,733,.98],right:['goldengate',338,722,.98]},
+ rio:{name:'Rio de Janeiro',style:'flat',tall:.7,left:['cristo',68,733,1.12],right:['sugarloaf',318,728,1.1]},
+ mexicocity:{name:'Mexico City',style:'flat',tall:.85,left:['angel',68,733,1.12],right:['latino',338,733,1]},
+ jakarta:{name:'Jakarta',style:'glass',tall:1.1,left:['monas',68,733,1.12],right:['wisma',338,733,.98],palms:1}
 };
 const TINT={flat:['#1d3045','#16273a','#0e1d2d'],arched:['#2a3342','#1f2a3a','#101d2c'],haveli:['#49323f','#392835','#221c2a'],glass:['#203a54','#182e46','#0e2033'],pitched:['#2c3242','#212939','#111b29'],brick:['#33303c','#262735','#131c2a']};
 function defs(){const g=(id,a,b)=>`<radialGradient id="${id}"><stop offset="0" stop-color="${a}" stop-opacity=".8"/><stop offset=".2" stop-color="${a}" stop-opacity=".4"/><stop offset=".5" stop-color="${a}" stop-opacity=".13"/><stop offset="1" stop-color="${a}" stop-opacity="0"/></radialGradient>`;
